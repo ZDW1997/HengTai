@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
  * 用于封装API接口的返回数据，包含状态码、消息和数据三部分
  * @param <T> 响应数据的类型
  */
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
