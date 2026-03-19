@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.hengtai.mapper.GlobalVariableMapper">
+
+    <resultMap id="GlobalVariableResultMap" type="com.example.hengtai.entity.GlobalVariable">
+        <id property="uuid" column="uuid"/>
+        <result property="variableName" column="variable_name"/>
+        <result property="variableValue" column="variable_value"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="GlobalVariableResultMap">
+        SELECT uuid, variable_name, variable_value, update_time
+        FROM global_variable
+        ORDER BY variable_name
+    </select>
+
+    <select id="findByUuid" resultMap="GlobalVariableResultMap">
+        SELECT uuid, variable_name, variable_value, update_time
+        FROM global_variable
+        WHERE uuid = #{uuid}
+    </select>
+
+    <select id="findByVariableName" resultMap="GlobalVariableResultMap">
+        SELECT uuid, variable_name, variable_value, update_time
+        FROM global_variable
+        WHERE variable_name = #{variableName}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO global_variable (uuid, variable_name, variable_value, update_time)
+        VALUES (#{uuid}, #{variableName}, #{variableValue}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE global_variable
+        SET variable_value = #{variableValue},
+            update_time = #{updateTime}
+        WHERE uuid = #{uuid}
+    </update>
+
+    <delete id="deleteByUuid">
+        DELETE FROM global_variable WHERE uuid = #{uuid}
+    </delete>
+
+</mapper>

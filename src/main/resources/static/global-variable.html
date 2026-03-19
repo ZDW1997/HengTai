@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全局变量管理 - 恒泰系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            font-size: 24px;
+        }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255, 255, 255, 0.2); }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .page-title {
+            font-size: 24px;
+            color: #333;
+        }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .table-container {
+            overflow-x: auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 16px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .uuid-cell {
+            font-family: monospace;
+            font-size: 12px;
+            color: #666;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow: hidden;
+        }
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .modal-body {
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+        }
+        .value-cell {
+            font-family: monospace;
+            background: #f0f0f0;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>恒泰系统</h1>
+        <div class="nav-links">
+            <a href="/index.html">首页</a>
+            <a href="/device.html">设备管理</a>
+            <a href="/rule-engine.html">规则引擎</a>
+            <a href="/global-variable.html" class="active">全局变量</a>
+        </div>
+        <div class="user-info">
+            <span id="nickname">用户</span>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+    
+    <div class="container">
+        <div class="page-header">
+            <h2 class="page-title">全局变量管理</h2>
+            <button class="btn btn-primary" onclick="openAddModal()">+ 新建全局变量</button>
+        </div>
+        
+        <div class="card">
+            <div class="table-container">
+                <table id="variableTable">
+                    <thead>
+                        <tr>
+                            <th>变量名称</th>
+                            <th>变量值</th>
+                            <th>UUID</th>
+                            <th>更新时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- 动态加载 -->
+                    </tbody>
+                </table>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">📊</div>
+                    <p>暂无全局变量，点击右上角按钮创建</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑弹窗 -->
+    <div id="variableModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">新建全局变量</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>变量名称 *</label>
+                    <input type="text" id="varName" placeholder="例如：温度阈值">
+                </div>
+                <div class="form-group">
+                    <label>变量值</label>
+                    <input type="text" id="varValue" placeholder="例如：30">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveVariable()">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 检查登录状态
+        const token = localStorage.getItem('token');
+        if (!token) {
+            window.location.href = '/login.html';
+        }
+        
+        // 显示用户信息
+        const nickname = localStorage.getItem('nickname') || localStorage.getItem('username') || '用户';
+        document.getElementById('nickname').textContent = nickname;
+        
+        // 当前编辑的变量UUID
+        let currentEditUuid = null;
+        
+        // 页面加载时获取数据
+        loadVariables();
+        
+        // 加载全局变量列表
+        async function loadVariables() {
+            try {
+                const response = await fetch('/api/global-variables', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    renderTable(result.data);
+                } else {
+                    alert('加载失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('加载全局变量失败:', error);
+                alert('加载失败，请检查网络连接');
+            }
+        }
+        
+        // 渲染表格
+        function renderTable(variables) {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (!variables || variables.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+            
+            emptyState.style.display = 'none';
+            tbody.innerHTML = variables.map(v => `
+                <tr>
+                    <td>${escapeHtml(v.variableName)}</td>
+                    <td><span class="value-cell">${escapeHtml(v.variableValue || '-')}</span></td>
+                    <td class="uuid-cell" title="${v.uuid}">${v.uuid}</td>
+                    <td>${formatDate(v.updateTime)}</td>
+                    <td>
+                        <div class="actions">
+                            <button class="btn btn-primary btn-small" onclick="openEditModal('${v.uuid}', '${escapeHtml(v.variableName)}', '${escapeHtml(v.variableValue || '')}')">编辑</button>
+                            <button class="btn btn-danger btn-small" onclick="deleteVariable('${v.uuid}')">删除</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        // 打开添加弹窗
+        function openAddModal() {
+            currentEditUuid = null;
+            document.getElementById('modalTitle').textContent = '新建全局变量';
+            document.getElementById('varName').value = '';
+            document.getElementById('varValue').value = '';
+            document.getElementById('varName').disabled = false;
+            document.getElementById('variableModal').classList.add('active');
+        }
+        
+        // 打开编辑弹窗
+        function openEditModal(uuid, name, value) {
+            currentEditUuid = uuid;
+            document.getElementById('modalTitle').textContent = '编辑全局变量';
+            document.getElementById('varName').value = name;
+            document.getElementById('varValue').value = value;
+            document.getElementById('varName').disabled = true; // 编辑时禁止修改名称
+            document.getElementById('variableModal').classList.add('active');
+        }
+        
+        // 关闭弹窗
+        function closeModal() {
+            document.getElementById('variableModal').classList.remove('active');
+        }
+        
+        // 保存变量
+        async function saveVariable() {
+            const name = document.getElementById('varName').value.trim();
+            const value = document.getElementById('varValue').value.trim();
+            
+            if (!name) {
+                alert('请输入变量名称');
+                return;
+            }
+            
+            try {
+                let response;
+                if (currentEditUuid) {
+                    // 更新
+                    response = await fetch('/api/global-variables/' + currentEditUuid, {
+                        method: 'PUT',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: JSON.stringify({ variableValue: value })
+                    });
+                } else {
+                    // 创建
+                    response = await fetch('/api/global-variables', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + token
+                        },
+                        body: JSON.stringify({ variableName: name, variableValue: value })
+                    });
+                }
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    closeModal();
+                    loadVariables();
+                } else {
+                    alert('保存失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('保存全局变量失败:', error);
+                alert('保存失败，请检查网络连接');
+            }
+        }
+        
+        // 删除变量
+        async function deleteVariable(uuid) {
+            if (!confirm('确定要删除这个全局变量吗？')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/global-variables/' + uuid, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    loadVariables();
+                } else {
+                    alert('删除失败：' + result.message);
+                }
+            } catch (error) {
+                console.error('删除全局变量失败:', error);
+                alert('删除失败，请检查网络连接');
+            }
+        }
+        
+        // 格式化日期
+        function formatDate(dateStr) {
+            if (!dateStr) return '-';
+            const date = new Date(dateStr);
+            return date.toLocaleString('zh-CN');
+        }
+        
+        // HTML转义
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 退出登录
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login.html';
+        }
+        
+        // 点击弹窗外部关闭
+        document.getElementById('variableModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寄存器管理 - 恒泰系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 { font-size: 24px; }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255, 255, 255, 0.2); }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+        .breadcrumb {
+            margin-bottom: 20px;
+            color: #666;
+        }
+        .breadcrumb a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        .breadcrumb a:hover { text-decoration: underline; }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .card-header h2 { color: #333; font-size: 20px; }
+        .device-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+        .device-info-item { display: flex; gap: 8px; }
+        .device-info-item label { color: #666; font-size: 13px; }
+        .device-info-item span { color: #333; font-weight: 500; font-size: 13px; }
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-success:hover { background: #219a52; }
+        .btn-sm { padding: 6px 12px; font-size: 12px; }
+        .table-container { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            color: #666;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        tr:hover { background: #f8f9fa; }
+        .actions { display: flex; gap: 8px; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h3 { color: #333; }
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .form-group { margin-bottom: 20px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .message.error { background: #fee; color: #c33; display: block; }
+        .message.success { background: #efe; color: #3c3; display: block; }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .tag-read { background: #e3f2fd; color: #1976d2; }
+        .tag-write { background: #fff3e0; color: #f57c00; }
+        .tag-readwrite { background: #e8f5e9; color: #388e3c; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>恒泰系统</h1>
+        <div class="nav-links">
+            <a href="/index.html">首页</a>
+            <a href="/device.html">设备管理</a>
+            <a href="/register.html" class="active">寄存器管理</a>
+        </div>
+        <div class="user-info">
+            <span id="nickname">用户</span>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="breadcrumb">
+            <a href="/device.html">设备管理</a> / <span id="deviceName">寄存器管理</span>
+        </div>
+
+        <div class="card">
+            <div class="device-info" id="deviceInfo">
+                <div class="device-info-item">
+                    <label>设备名称:</label>
+                    <span id="infoName">-</span>
+                </div>
+                <div class="device-info-item">
+                    <label>协议类型:</label>
+                    <span id="infoProtocol">-</span>
+                </div>
+                <div class="device-info-item">
+                    <label>主机地址:</label>
+                    <span id="infoHost">-</span>
+                </div>
+                <div class="device-info-item">
+                    <label>端口:</label>
+                    <span id="infoPort">-</span>
+                </div>
+            </div>
+
+            <div class="card-header">
+                <h2>寄存器组列表</h2>
+                <button class="btn btn-primary" onclick="openModal()">+ 新增寄存器组</button>
+            </div>
+
+            <div id="message" class="message"></div>
+
+            <div class="table-container">
+                <table id="registerTable">
+                    <thead>
+                        <tr>
+                            <th>寄存器起始地址</th>
+                            <th>寄存器数量</th>
+                            <th>寄存器类型</th>
+                            <th>数据点数量</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="registerTableBody">
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+                <div id="emptyState" class="empty-state" style="display: none;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width: 80px; height: 80px; margin-bottom: 20px; opacity: 0.5;">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                    </svg>
+                    <p>暂无寄存器组数据</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 寄存器组表单模态框 -->
+    <div class="modal" id="registerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">新增寄存器组</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <form id="registerForm">
+                <input type="hidden" id="registerUuid">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="mbRegIdx">寄存器起始地址 *</label>
+                        <input type="number" id="mbRegIdx" required placeholder="例如: 40001">
+                    </div>
+                    <div class="form-group">
+                        <label for="mbRegNum">寄存器数量 *</label>
+                        <input type="number" id="mbRegNum" required placeholder="例如: 100">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="mbRegType">寄存器类型</label>
+                    <select id="mbRegType">
+                        <option value="read">只读 (Read)</option>
+                        <option value="write">只写 (Write)</option>
+                        <option value="read/write">读写 (Read/Write)</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; }
+
+        const deviceUuid = localStorage.getItem('currentDeviceUuid');
+        const deviceName = localStorage.getItem('currentDeviceName');
+
+        if (!deviceUuid) {
+            window.location.href = '/device.html';
+        }
+
+        document.getElementById('nickname').textContent = localStorage.getItem('nickname') || localStorage.getItem('username') || '用户';
+        document.getElementById('deviceName').textContent = deviceName || '寄存器管理';
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDeviceInfo();
+            loadRegisters();
+        });
+
+        // 加载设备信息
+        async function loadDeviceInfo() {
+            try {
+                const response = await fetch(`/api/device/${deviceUuid}`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+
+                if (result.code === 200) {
+                    const device = result.data;
+                    document.getElementById('infoName').textContent = device.name;
+                    document.getElementById('infoProtocol').textContent = device.protocol || '-';
+                    document.getElementById('infoHost').textContent = device.host || '-';
+                    document.getElementById('infoPort').textContent = device.port || '-';
+                }
+            } catch (error) {
+                console.error('加载设备信息失败:', error);
+            }
+        }
+
+        // 加载寄存器组列表
+        async function loadRegisters() {
+            try {
+                const response = await fetch(`/api/device/${deviceUuid}/register`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+
+                if (result.code === 200) {
+                    renderRegisters(result.data);
+                } else {
+                    showMessage(result.message, 'error');
+                }
+            } catch (error) {
+                showMessage('加载寄存器组列表失败', 'error');
+            }
+        }
+
+        // 渲染寄存器组列表
+        function renderRegisters(registers) {
+            const tbody = document.getElementById('registerTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const table = document.getElementById('registerTable');
+
+            if (!registers || registers.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.style.display = 'block';
+                table.style.display = 'none';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            table.style.display = 'table';
+
+            tbody.innerHTML = registers.map(reg => {
+                const tagClass = reg.mbRegType === 'read' ? 'tag-read' : 
+                                reg.mbRegType === 'write' ? 'tag-write' : 'tag-readwrite';
+                const dataCount = reg.data ? reg.data.length : 0;
+                return `
+                    <tr>
+                        <td><strong>${reg.mbRegIdx}</strong></td>
+                        <td>${reg.mbRegNum}</td>
+                        <td><span class="tag ${tagClass}">${reg.mbRegType || 'read'}</span></td>
+                        <td>${dataCount}</td>
+                        <td class="actions">
+                            <button class="btn btn-success btn-sm" onclick="manageDataPoints('${reg.uuid}')">数据点</button>
+                            <button class="btn btn-secondary btn-sm" onclick="editRegister('${reg.uuid}')">编辑</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteRegister('${reg.uuid}')">删除</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // 打开模态框
+        function openModal(isEdit = false) {
+            document.getElementById('registerModal').classList.add('active');
+            document.getElementById('modalTitle').textContent = isEdit ? '编辑寄存器组' : '新增寄存器组';
+            if (!isEdit) {
+                document.getElementById('registerForm').reset();
+                document.getElementById('registerUuid').value = '';
+            }
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('registerModal').classList.remove('active');
+        }
+
+        // 编辑寄存器组
+        function editRegister(uuid) {
+            const rows = document.querySelectorAll('#registerTableBody tr');
+            rows.forEach(row => {
+                if (row.querySelector('button[onclick*="' + uuid + '"]')) {
+                    const cells = row.querySelectorAll('td');
+                    document.getElementById('registerUuid').value = uuid;
+                    document.getElementById('mbRegIdx').value = cells[0].textContent;
+                    document.getElementById('mbRegNum').value = cells[1].textContent;
+                    const typeText = cells[2].textContent.trim();
+                    const typeMap = { '只读 (Read)': 'read', '只写 (Write)': 'write', '读写 (Read/Write)': 'read/write' };
+                    document.getElementById('mbRegType').value = typeMap[typeText] || 'read';
+                    openModal(true);
+                }
+            });
+        }
+
+        // 保存寄存器组
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const uuid = document.getElementById('registerUuid').value;
+            const data = {
+                mbRegIdx: parseInt(document.getElementById('mbRegIdx').value),
+                mbRegNum: parseInt(document.getElementById('mbRegNum').value),
+                mbRegType: document.getElementById('mbRegType').value
+            };
+
+            try {
+                const url = uuid 
+                    ? `/api/device/${deviceUuid}/register/${uuid}/update` 
+                    : `/api/device/${deviceUuid}/register`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(data)
+                });
+                const result = await response.json();
+
+                if (result.code === 200) {
+                    showMessage(uuid ? '寄存器组更新成功' : '寄存器组创建成功', 'success');
+                    closeModal();
+                    loadRegisters();
+                } else {
+                    showMessage(result.message, 'error');
+                }
+            } catch (error) {
+                showMessage('保存寄存器组失败', 'error');
+            }
+        });
+
+        // 删除寄存器组
+        async function deleteRegister(uuid) {
+            if (!confirm('确定要删除该寄存器组吗？此操作不可恢复！')) return;
+
+            try {
+                const response = await fetch(`/api/device/${deviceUuid}/register/${uuid}/delete`, {
+                    method: 'POST',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+
+                if (result.code === 200) {
+                    showMessage('寄存器组删除成功', 'success');
+                    loadRegisters();
+                } else {
+                    showMessage(result.message, 'error');
+                }
+            } catch (error) {
+                showMessage('删除寄存器组失败', 'error');
+            }
+        }
+
+        // 管理数据点
+        function manageDataPoints(registerUuid) {
+            localStorage.setItem('currentRegisterUuid', registerUuid);
+            window.location.href = '/datapoint.html';
+        }
+
+        // 显示消息
+        function showMessage(msg, type) {
+            const msgEl = document.getElementById('message');
+            msgEl.textContent = msg;
+            msgEl.className = 'message ' + type;
+            setTimeout(() => msgEl.className = 'message', 3000);
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/login.html';
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('registerModal').addEventListener('click', (e) => {
+            if (e.target.id === 'registerModal') closeModal();
+        });
+    </script>
+</body>
+</html>

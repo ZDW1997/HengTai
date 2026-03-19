@@ -1,0 +1,80 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.5.11'
+    // Spring Boot 依赖管理
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.example'
+version = '0.0.1-SNAPSHOT'
+description = 'HengTai'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(24)
+    }
+}
+
+repositories {
+    // 阿里云 Maven 仓库
+    maven { url 'https://maven.aliyun.com/repository/public/' }
+    // Maven 中央仓库
+    mavenCentral()
+}
+
+dependencies {
+    // Spring Boot 核心启动器
+    implementation 'org.springframework.boot:spring-boot-starter'
+    
+    // Spring Boot Web 支持（REST API）
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    
+    // Spring Security 安全框架（JWT认证、权限控制）
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    
+    // Spring WebSocket 支持（实时通信）
+    implementation 'org.springframework.boot:spring-boot-starter-websocket'
+    
+    // MyBatis Spring Boot 启动器（ORM框架，数据库操作）
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.3'
+    
+    // JJWT API（JWT Token生成与验证接口）
+    implementation 'io.jsonwebtoken:jjwt-api:0.12.3'
+    // JJWT 实现（JWT Token具体实现，运行时依赖）
+    runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.3'
+    // JJWT Jackson支持（JWT JSON序列化）
+    runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.3'
+    
+    // SQLite JDBC驱动（嵌入式数据库）
+    implementation 'org.xerial:sqlite-jdbc:3.44.1.0'
+    
+    // Spring Boot 参数校验（@Valid、@NotBlank等注解）
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    
+    // Spring Boot 测试支持
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    
+    // Spring Boot DevTools 热部署（开发环境使用）
+    developmentOnly 'org.springframework.boot:spring-boot-devtools'
+    
+    // Lombok 代码简化工具
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    
+    // Jamod Modbus TCP通信库（与Modbus设备通信）
+    implementation 'net.wimpi:jamod:1.2'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+// 可执行 JAR 配置
+bootJar {
+    archiveFileName = 'hengtai.jar'
+    manifest {
+        attributes 'Implementation-Title': 'HengTai',
+                   'Implementation-Version': version
+    }
+}

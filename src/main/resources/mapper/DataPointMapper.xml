@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.hengtai.mapper.DataPointMapper">
+
+    <resultMap id="DataPointResultMap" type="com.example.hengtai.entity.DataPoint">
+        <id property="id" column="id"/>
+        <result property="uuid" column="uuid"/>
+        <result property="registerGroupUuid" column="register_group_uuid"/>
+        <result property="name" column="name"/>
+        <result property="type" column="type"/>
+        <result property="regIdx" column="reg_idx"/>
+        <result property="bitStart" column="bit_start"/>
+        <result property="bitLength" column="bit_length"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO data_point (uuid, register_group_uuid, name, type, reg_idx, bit_start, bit_length, create_time)
+        VALUES (#{uuid}, #{registerGroupUuid}, #{name}, #{type}, #{regIdx}, #{bitStart}, #{bitLength}, datetime('now'))
+    </insert>
+
+    <select id="findByUuid" resultMap="DataPointResultMap">
+        SELECT id, uuid, register_group_uuid, name, type, reg_idx, bit_start, bit_length, create_time
+        FROM data_point
+        WHERE uuid = #{uuid}
+    </select>
+
+    <select id="findByRegisterGroupUuid" resultMap="DataPointResultMap">
+        SELECT id, uuid, register_group_uuid, name, type, reg_idx, bit_start, bit_length, create_time
+        FROM data_point
+        WHERE register_group_uuid = #{registerGroupUuid}
+        ORDER BY reg_idx
+    </select>
+
+    <update id="update">
+        UPDATE data_point
+        SET name = #{name},
+            type = #{type},
+            reg_idx = #{regIdx},
+            bit_start = #{bitStart},
+            bit_length = #{bitLength}
+        WHERE uuid = #{uuid}
+    </update>
+
+    <delete id="deleteByUuid">
+        DELETE FROM data_point WHERE uuid = #{uuid}
+    </delete>
+
+    <delete id="deleteByRegisterGroupUuid">
+        DELETE FROM data_point WHERE register_group_uuid = #{registerGroupUuid}
+    </delete>
+
+</mapper>

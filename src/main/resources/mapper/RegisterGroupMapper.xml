@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.hengtai.mapper.RegisterGroupMapper">
+
+    <resultMap id="RegisterGroupResultMap" type="com.example.hengtai.entity.RegisterGroup">
+        <id property="id" column="id"/>
+        <result property="uuid" column="uuid"/>
+        <result property="deviceUuid" column="device_uuid"/>
+        <result property="mbRegIdx" column="mb_reg_idx"/>
+        <result property="mbRegNum" column="mb_reg_num"/>
+        <result property="mbRegType" column="mb_reg_type"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO register_group (uuid, device_uuid, mb_reg_idx, mb_reg_num, mb_reg_type, create_time)
+        VALUES (#{uuid}, #{deviceUuid}, #{mbRegIdx}, #{mbRegNum}, #{mbRegType}, datetime('now'))
+    </insert>
+
+    <select id="findByUuid" resultMap="RegisterGroupResultMap">
+        SELECT id, uuid, device_uuid, mb_reg_idx, mb_reg_num, mb_reg_type, create_time
+        FROM register_group
+        WHERE uuid = #{uuid}
+    </select>
+
+    <select id="findByDeviceUuid" resultMap="RegisterGroupResultMap">
+        SELECT id, uuid, device_uuid, mb_reg_idx, mb_reg_num, mb_reg_type, create_time
+        FROM register_group
+        WHERE device_uuid = #{deviceUuid}
+        ORDER BY mb_reg_idx
+    </select>
+
+    <update id="update">
+        UPDATE register_group
+        SET mb_reg_idx = #{mbRegIdx},
+            mb_reg_num = #{mbRegNum},
+            mb_reg_type = #{mbRegType}
+        WHERE uuid = #{uuid}
+    </update>
+
+    <delete id="deleteByUuid">
+        DELETE FROM register_group WHERE uuid = #{uuid}
+    </delete>
+
+    <delete id="deleteByDeviceUuid">
+        DELETE FROM register_group WHERE device_uuid = #{deviceUuid}
+    </delete>
+
+</mapper>

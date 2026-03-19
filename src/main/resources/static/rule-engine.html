@@ -1,0 +1,2643 @@
+ <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>规则引擎 - 恒泰系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+        }
+        
+        /* 顶部导航栏 - 与系统一致 */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+        }
+        .header h1 { font-size: 24px; }
+        .nav-links { display: flex; gap: 20px; }
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            transition: background 0.3s;
+        }
+        .nav-links a:hover, .nav-links a.active { background: rgba(255, 255, 255, 0.2); }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-info span { font-size: 14px; }
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover { background: rgba(255, 255, 255, 0.3); }
+        
+        /* 主布局 */
+        .main-container {
+            display: flex;
+            padding-top: 80px;
+            height: 100vh;
+        }
+        
+        /* 左侧规则列表 - 与设备管理一致 */
+        .sidebar {
+            width: 280px;
+            background: #f8f9fa;
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .sidebar-header h2 {
+            font-size: 14px;
+            color: #495057;
+            font-weight: 600;
+        }
+        .add-rule-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .add-rule-btn:hover { opacity: 0.9; }
+        
+        .rule-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+        
+        .rule-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+        .rule-item:hover {
+            background: #f1f3f4;
+        }
+        .rule-item.active {
+            background: #e3f2fd;
+            border-left-color: #667eea;
+        }
+        
+        .rule-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 14px;
+            margin-right: 12px;
+        }
+        
+        .rule-info {
+            flex: 1;
+        }
+        .rule-name {
+            font-size: 13px;
+            color: #333;
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+        .rule-status {
+            font-size: 11px;
+            color: #6c757d;
+        }
+        .rule-status.enabled { color: #28a745; }
+        .rule-status.disabled { color: #dc3545; }
+        
+        /* 右侧可视化设计器 */
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .toolbar {
+            background: white;
+            border-bottom: 1px solid #e9ecef;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .toolbar-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #333;
+        }
+        .toolbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:hover { opacity: 0.9; }
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #495057;
+            border: 1px solid #e9ecef;
+        }
+        .btn-secondary:hover { background: #e9ecef; }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-danger:hover { opacity: 0.9; }
+        
+        /* 可视化画布 - 浅色网格背景 */
+        .canvas-container {
+            flex: 1;
+            background: #f5f7fa;
+            position: relative;
+            overflow: auto;
+        }
+        
+        .canvas {
+            width: 1200px;
+            height: 800px;
+            position: relative;
+            background-image: 
+                linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        
+        /* 节点样式 - 白色卡片 */
+        .node {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            width: 220px;
+            position: absolute;
+            cursor: move;
+            overflow: hidden;
+        }
+        .node.source { border: 2px solid #3b82f6; }
+        .node.condition { border: 2px solid #22c55e; }
+        .node.operation { border: 2px solid #06b6d4; }
+        .node.action { border: 2px solid #ef4444; }
+        .node.selected {
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.3);
+        }
+        .node.selected.source { border-color: #ef4444; }
+        .node.selected.condition { border-color: #ef4444; }
+        .node.selected.operation { border-color: #ef4444; }
+        .node.selected.action { border-color: #ef4444; }
+        
+        .node-header {
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+        .node-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            color: white;
+        }
+        .node-icon.source { background: #3b82f6; }
+        .node-icon.condition { background: #22c55e; }
+        .node-icon.operation { background: #06b6d4; }
+        .node-icon.action { background: #ef4444; }
+        
+        .node-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+        }
+        .node-close {
+            margin-left: auto;
+            color: #adb5bd;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+        }
+        .node-close:hover { color: #ef4444; }
+        
+        .node-body {
+            padding: 12px 16px;
+            font-size: 12px;
+        }
+        .node-field {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            color: #6c757d;
+        }
+        .node-field:last-child { margin-bottom: 0; }
+        .node-field .label { color: #adb5bd; }
+        .node-field .value { color: #3b82f6; }
+        .node-field .value.number { color: #22c55e; }
+        
+        /* 连接端口 */
+        .port {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            position: absolute;
+            cursor: crosshair;
+            border: 2px solid white;
+            box-shadow: 0 0 0 1px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            z-index: 10;
+        }
+        .port:hover { transform: translateY(-50%) scale(1.2); }
+        .port.active {
+            transform: translateY(-50%) scale(1.3);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+        }
+        .port-input { 
+            left: -7px; 
+            top: 50%; 
+            transform: translateY(-50%);
+            background: #f59e0b;
+        }
+        .port-output { 
+            right: -7px; 
+            top: 50%; 
+            transform: translateY(-50%);
+            background: #3b82f6;
+        }
+        .port-output-true { 
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            cursor: crosshair;
+            transition: transform 0.2s;
+            z-index: 10;
+            right: -8px; 
+            top: 25%; 
+            transform: translateY(-50%);
+            background: #22c55e;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .port-output-false { 
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            cursor: crosshair;
+            transition: transform 0.2s;
+            z-index: 10;
+            right: -8px; 
+            top: 75%; 
+            transform: translateY(-50%);
+            background: #ef4444;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .port-output-true:hover { transform: translateY(-50%) scale(1.2); }
+        .port-output-false:hover { transform: translateY(-50%) scale(1.2); }
+        
+        /* 连接线 SVG */
+        .connections-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+        .connections-svg.drawing {
+            pointer-events: auto;
+            cursor: crosshair;
+        }
+        .connection-line {
+            fill: none;
+            stroke: #3b82f6;
+            stroke-width: 3;
+            cursor: pointer;
+            pointer-events: all;
+            transition: stroke 0.2s;
+        }
+        .connection-line:hover {
+            stroke: #2563eb;
+        }
+        .connection-line.selected {
+            stroke: #ef4444;
+        }
+        
+        /* 组件面板 - 白色卡片 */
+        .component-panel {
+            position: absolute;
+            left: 20px;
+            top: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            width: 200px;
+            padding: 16px;
+            z-index: 10;
+        }
+        .component-panel h3 {
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+        .component-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+            background: #f8f9fa;
+            border: 1px solid transparent;
+        }
+        .component-item:hover {
+            background: #e9ecef;
+            border-color: #667eea;
+        }
+        .component-item .icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: white;
+        }
+        .component-item span {
+            font-size: 13px;
+            color: #495057;
+        }
+        
+        /* 模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.active { display: flex; }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 500px;
+            max-height: 80vh;
+            overflow: auto;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        .modal-close {
+            font-size: 24px;
+            color: #adb5bd;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .modal-close:hover { color: #495057; }
+        .modal-body {
+            padding: 20px;
+        }
+        .form-group {
+            margin-bottom: 16px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding: 16px 20px;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        /* 空状态 */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: #adb5bd;
+        }
+        .empty-state svg {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 16px;
+            stroke: #dee2e6;
+        }
+        .empty-state p {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部导航栏 -->
+    <div class="header">
+        <h1>恒泰系统</h1>
+        <div class="nav-links">
+            <a href="/index.html">首页</a>
+            <a href="/device.html">设备管理</a>
+            <a href="/rule-engine.html" class="active">规则引擎</a>
+            <a href="/global-variable.html">全局变量</a>
+        </div>
+        <div class="user-info">
+            <span id="nickname">用户</span>
+            <button class="logout-btn" onclick="logout()">退出登录</button>
+        </div>
+    </div>
+    
+    <!-- 主布局 -->
+    <div class="main-container">
+        <!-- 左侧规则列表 -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2>📋 规则列表</h2>
+                <button class="add-rule-btn">+ 新建规则</button>
+            </div>
+            <div class="rule-list">
+                <div class="rule-item active">
+                    <div class="rule-icon">⚡</div>
+                    <div class="rule-info">
+                        <div class="rule-name">温度告警规则</div>
+                        <div class="rule-status enabled">● 已启用</div>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-icon">🔔</div>
+                    <div class="rule-info">
+                        <div class="rule-name">设备离线通知</div>
+                        <div class="rule-status enabled">● 已启用</div>
+                    </div>
+                </div>
+                <div class="rule-item">
+                    <div class="rule-icon">📊</div>
+                    <div class="rule-info">
+                        <div class="rule-name">数据上报规则</div>
+                        <div class="rule-status disabled">● 已停用</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 右侧可视化设计器 -->
+        <div class="content">
+            <div class="toolbar">
+                <div class="toolbar-title" id="currentRuleName">规则引擎</div>
+                <div class="toolbar-actions" id="toolbarActions" style="display: none;">
+                    <button class="btn btn-secondary" onclick="clearCanvas()">清空</button>
+                    <button class="btn btn-danger" onclick="deleteCurrentRule()">删除</button>
+                    <button class="btn btn-primary" onclick="saveRule()">保存规则</button>
+                    <button class="btn btn-primary" onclick="openTestModal()" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);">测试</button>
+                    <button class="btn btn-primary" onclick="executeRule()" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">执行</button>
+                </div>
+            </div>
+            
+            <div class="canvas-container">
+                <div class="canvas">
+                    <!-- 连接线 SVG -->
+                    <svg class="connections-svg" width="100%" height="100%"></svg>
+                    
+                    <!-- 组件面板 -->
+                    <div class="component-panel" id="componentPanel" style="display: none;">
+                        <h3>组件库</h3>
+                        <div class="component-item">
+                            <div class="icon" style="background: #3b82f6;">📡</div>
+                            <span>源节点</span>
+                        </div>
+                        <div class="component-item">
+                            <div class="icon" style="background: #22c55e;">⚖️</div>
+                            <span>判断节点</span>
+                        </div>
+                        <div class="component-item">
+                            <div class="icon" style="background: #06b6d4;">🔀</div>
+                            <span>运算节点</span>
+                        </div>
+                        <div class="component-item">
+                            <div class="icon" style="background: #ef4444;">🚨</div>
+                            <span>报警节点</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 规则信息模态框 -->
+    <div class="modal" id="ruleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="ruleModalTitle">新建规则</h3>
+                <span class="modal-close" onclick="closeRuleModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>规则名称 *</label>
+                    <input type="text" id="ruleName" placeholder="请输入规则名称">
+                </div>
+                <div class="form-group">
+                    <label>规则描述</label>
+                    <textarea id="ruleDesc" placeholder="请输入规则描述（可选）"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>状态</label>
+                    <select id="ruleStatus">
+                        <option value="1">启用</option>
+                        <option value="0">停用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-secondary" onclick="closeRuleModal()">取消</button>
+                <button class="btn btn-primary" onclick="confirmSaveRule()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 节点配置模态框 -->
+    <div class="modal" id="nodeConfigModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="nodeConfigTitle">节点配置</h3>
+                <span class="modal-close" onclick="closeNodeConfigModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="nodeConfigBody">
+                <!-- 动态生成配置表单 -->
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-secondary" onclick="closeNodeConfigModal()">取消</button>
+                <button class="btn btn-primary" onclick="saveNodeConfig()">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 规则测试模态框 -->
+    <div class="modal" id="testModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>规则测试</h3>
+                <span class="modal-close" onclick="closeTestModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="testModalBody">
+                <!-- 动态生成变量输入表单 -->
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-secondary" onclick="closeTestModal()">取消</button>
+                <button class="btn btn-primary" onclick="submitTest()" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);">提交测试</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 测试结果弹窗 -->
+    <div class="modal" id="testResultModal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h3>测试结果</h3>
+                <span class="modal-close" onclick="closeTestResultModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="testResultBody">
+                <!-- 动态显示测试结果 -->
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="closeTestResultModal()">确定</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 规则执行结果弹窗 -->
+    <div class="modal" id="executeResultModal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h3>规则执行结果</h3>
+                <span class="modal-close" onclick="closeExecuteResultModal()">&times;</span>
+            </div>
+            <div class="modal-body" id="executeResultBody">
+                <!-- 动态显示执行结果 -->
+            </div>
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="closeExecuteResultModal()">确定</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const token = localStorage.getItem('token');
+        if (!token) { window.location.href = '/login.html'; }
+        document.getElementById('nickname').textContent = localStorage.getItem('nickname') || localStorage.getItem('username') || '用户';
+        
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            localStorage.removeItem('nickname');
+            window.location.href = '/login.html';
+        }
+        
+        // ==================== 全局状态 ====================
+        let currentRuleUuid = null;
+        let nodeCounter = 0;
+        const canvas = document.querySelector('.canvas');
+        let draggedNodeType = null;
+        let originalRuleData = null; // 保存原始规则数据用于变动检测
+        let currentEditingNode = null; // 当前正在配置的节点
+        let connections = []; // 连接线数组
+        let isDrawingLine = false; // 是否正在画线
+        let lineStartPort = null; // 画线起始端口
+        let dataPointsCache = []; // 缓存数据点列表
+        
+        // ==================== 初始化 ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadRuleList();
+            loadDataPoints(); // 加载数据点列表
+            showInitialEmptyState(); // 初始显示完全空白
+            
+            // 绑定新建规则按钮事件
+            const addRuleBtn = document.querySelector('.add-rule-btn');
+            if (addRuleBtn) {
+                addRuleBtn.addEventListener('click', function() {
+                    // 清空画布状态（新建规则从空白开始）
+                    currentRuleUuid = null;
+                    connections = [];
+                    clearCanvasNodes();
+                    document.querySelectorAll('.connection-line').forEach(l => l.remove());
+                    
+                    // 重置表单
+                    document.getElementById('ruleName').value = '';
+                    document.getElementById('ruleDesc').value = '';
+                    document.getElementById('ruleStatus').value = '1';
+                    document.querySelectorAll('.rule-item').forEach(i => i.classList.remove('active'));
+                    
+                    // 激活编辑器状态
+                    document.getElementById('currentRuleName').textContent = '新建规则';
+                    document.getElementById('componentPanel').style.display = 'block';
+                    document.getElementById('toolbarActions').style.display = 'flex';
+                    
+                    // 显示空状态提示
+                    showEmptyCanvasMessage();
+                    
+                    // 打开新建规则弹窗
+                    document.getElementById('ruleModalTitle').textContent = '新建规则';
+                    document.getElementById('ruleModal').classList.add('active');
+                });
+            }
+            
+            // 点击画布取消连线和选中状态
+            canvas.addEventListener('mousedown', function(e) {
+                if (e.target === canvas || e.target.classList.contains('connections-svg')) {
+                    cancelDrawLine();
+                    clearConnectionSelection();
+                    clearNodeSelection();
+                }
+            });
+            
+            // 键盘 Delete 键删除选中的节点或连线
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Delete' || e.key === 'Backspace') {
+                    // 确保不是在输入框中
+                    if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+                        // 优先删除选中的节点
+                        if (selectedNode) {
+                            deleteSelectedNode();
+                        } else if (selectedConnection) {
+                            deleteSelectedConnection();
+                        }
+                    }
+                }
+            });
+        });
+        
+        // 设备缓存
+        let devicesCache = [];
+        
+        // 加载设备列表（包含寄存器组和数据点）
+        async function loadDataPoints() {
+            try {
+                // 获取所有设备及其数据点
+                const response = await fetch('/api/device?page=1&size=100', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    dataPointsCache = [];
+                    // 遍历设备和寄存器组收集数据点
+                    let devices = [];
+                    if (Array.isArray(result.data)) {
+                        devices = result.data;
+                    } else if (result.data && Array.isArray(result.data.data)) {
+                        // PageResponse 格式
+                        devices = result.data.data;
+                    } else if (result.data && Array.isArray(result.data.list)) {
+                        devices = result.data.list;
+                    } else if (result.data && result.data.records && Array.isArray(result.data.records)) {
+                        // 可能是分页格式 records
+                        devices = result.data.records;
+                    } else if (result.data && typeof result.data === 'object') {
+                        // 可能是单个对象，转为数组
+                        devices = [result.data];
+                    }
+                    
+                    // 缓存设备数据
+                    devicesCache = devices;
+                    
+                    // 加载每个设备的详细信息以获取寄存器组
+                    for (const device of devices) {
+                        if (device.uuid) {
+                            await loadDeviceDetail(device.uuid);
+                        }
+                    }
+                    
+                    devicesCache.forEach(device => {
+                        if (device.registerGroups) {
+                            device.registerGroups.forEach(group => {
+                                if (group.dataPoints) {
+                                    group.dataPoints.forEach(dp => {
+                                        dataPointsCache.push({
+                                            uuid: dp.uuid,
+                                            name: dp.name,
+                                            deviceName: device.name
+                                        });
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('加载数据点失败:', error);
+            }
+        }
+        
+        // 获取设备详情（包含寄存器组和数据点）
+        async function loadDeviceDetail(deviceUuid) {
+            try {
+                // 1. 获取设备基本信息
+                const deviceResponse = await fetch('/api/device/' + deviceUuid, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const deviceResult = await deviceResponse.json();
+                
+                if (deviceResult.code === 200 && deviceResult.data) {
+                    const device = deviceResult.data;
+                    
+                    // 2. 获取寄存器组列表
+                    const registerResponse = await fetch('/api/device/' + deviceUuid + '/register', {
+                        headers: { 'Authorization': 'Bearer ' + token }
+                    });
+                    const registerResult = await registerResponse.json();
+                    
+                    if (registerResult.code === 200 && registerResult.data) {
+                        device.registerGroups = registerResult.data;
+                        
+                        // 3. 获取每个寄存器组的数据点
+                        for (const group of device.registerGroups) {
+                            const dpResponse = await fetch('/api/device/' + deviceUuid + '/register/' + group.uuid + '/datapoint', {
+                                headers: { 'Authorization': 'Bearer ' + token }
+                            });
+                            const dpResult = await dpResponse.json();
+                            if (dpResult.code === 200 && dpResult.data) {
+                                group.dataPoints = dpResult.data;
+                            }
+                        }
+                    }
+                    
+                    // 更新缓存中的设备数据
+                    const index = devicesCache.findIndex(d => d.uuid === deviceUuid);
+                    if (index >= 0) {
+                        devicesCache[index] = device;
+                    } else {
+                        devicesCache.push(device);
+                    }
+                    return device;
+                }
+            } catch (error) {
+                console.error('加载设备详情失败:', error);
+            }
+            return null;
+        }
+        
+        // 生成数据点下拉选项
+        function generateDataPointOptions(selectedUuid) {
+            if (dataPointsCache.length === 0) {
+                return '<option value="">暂无数据点，请先创建设备</option>';
+            }
+            
+            return dataPointsCache.map(dp => 
+                `<option value="${dp.uuid}" ${dp.uuid === selectedUuid ? 'selected' : ''}>${dp.deviceName} - ${dp.name}</option>`
+            ).join('');
+        }
+        
+        // 全局变量缓存
+        let globalVariablesCache = [];
+        
+        // 获取上游源节点的全局变量值
+        function getSourceNodeVariableValue() {
+            if (!currentEditingNode) return null;
+            return getLiveThresholdForNode(currentEditingNode);
+        }
+        
+        // 获取指定判断节点的实时阈值（从 global_variable 表）
+        function getLiveThresholdForNode(node) {
+            if (!node) return null;
+            
+            const conditionNodeUuid = node.dataset.uuid;
+            
+            // 查找连接到当前判断节点的源节点
+            for (const conn of connections) {
+                if (conn.targetNodeUuid === conditionNodeUuid) {
+                    // 找到上游节点
+                    const sourceNode = document.querySelector(`.node[data-uuid="${conn.sourceNodeUuid}"]`);
+                    if (sourceNode && sourceNode.dataset.nodeType === 'source') {
+                        const sourceConfig = JSON.parse(sourceNode.dataset.config || '{}');
+                        const variableName = sourceConfig.variable;
+                        
+                        // 在全局变量缓存中查找该变量的值
+                        if (variableName && globalVariablesCache.length > 0) {
+                            const globalVar = globalVariablesCache.find(gv => gv.variableName === variableName);
+                            if (globalVar && globalVar.variableValue) {
+                                return globalVar.variableValue;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return null;
+        }
+        
+        // 加载全局变量列表
+        async function loadGlobalVariables() {
+            try {
+                const response = await fetch('/api/global-variables', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+                if (result.code === 200) {
+                    globalVariablesCache = result.data || [];
+                }
+            } catch (error) {
+                console.error('加载全局变量失败:', error);
+            }
+        }
+        
+        // 生成源节点配置表单（层级筛选）
+        function generateSourceNodeConfigForm(config) {
+            const selectedDeviceUuid = config.deviceUuid || '';
+            const selectedRegisterUuid = config.registerUuid || '';
+            const selectedDataPointUuid = config.dataPointUuid || '';
+            
+            // 从全局变量表生成变量名称选项
+            let variableOptions = '<option value="">请选择变量</option>';
+            if (globalVariablesCache.length === 0) {
+                variableOptions += '<option value="" disabled>暂无全局变量，请先创建</option>';
+            } else {
+                variableOptions += globalVariablesCache.map(gv => 
+                    `<option value="${gv.variableName}" ${config.variable === gv.variableName ? 'selected' : ''}>${gv.variableName}</option>`
+                ).join('');
+            }
+            
+            // 获取设备列表
+            let deviceOptions = '';
+            if (devicesCache.length === 0) {
+                deviceOptions = '<option value="">暂无设备，请先创建设备</option>';
+            } else {
+                deviceOptions = devicesCache.map(d => 
+                    `<option value="${d.uuid}" ${d.uuid === selectedDeviceUuid ? 'selected' : ''}>${d.name}</option>`
+                ).join('');
+            }
+            
+            // 获取选中设备下的寄存器组
+            let registerOptions = '<option value="">请选择寄存器组</option>';
+            if (selectedDeviceUuid) {
+                const device = devicesCache.find(d => d.uuid === selectedDeviceUuid);
+                const registerGroups = device?.registerGroups;
+                if (registerGroups && registerGroups.length > 0) {
+                    registerOptions = '<option value="">请选择寄存器组</option>' + 
+                        registerGroups.map(r => {
+                            const displayText = r.mbRegIdx !== undefined 
+                                ? `起始地址: ${r.mbRegIdx} (${r.mbRegType || '寄存器组'})`
+                                : (r.name || r.mbRegType || '寄存器组');
+                            return `<option value="${r.uuid}" ${r.uuid === selectedRegisterUuid ? 'selected' : ''}>${displayText}</option>`;
+                        }).join('');
+                }
+            }
+            
+            // 获取选中寄存器组下的数据点
+            let dataPointOptions = '<option value="">请选择数据点</option>';
+            if (selectedDeviceUuid && selectedRegisterUuid) {
+                const device = devicesCache.find(d => d.uuid === selectedDeviceUuid);
+                const registerGroups = device?.registerGroups;
+                if (registerGroups) {
+                    const register = registerGroups.find(r => r.uuid === selectedRegisterUuid);
+                    const dataPoints = register?.dataPoints;
+                    if (dataPoints && dataPoints.length > 0) {
+                        dataPointOptions = '<option value="">请选择数据点</option>' + 
+                            dataPoints.map(dp => 
+                                `<option value="${dp.uuid}" ${dp.uuid === selectedDataPointUuid ? 'selected' : ''}>${dp.name}</option>`
+                            ).join('');
+                    }
+                }
+            }
+            
+            // 显示已绑定的信息
+            let bindingInfo = '';
+            if (config.deviceName && config.registerName && config.dataPointName) {
+                bindingInfo = `<div class="binding-info" style="margin-bottom: 16px; padding: 12px; background: #e3f2fd; border-radius: 6px; font-size: 13px; color: #1976d2;">
+                    <strong>当前绑定：</strong>${config.deviceName} - ${config.registerName} - ${config.dataPointName}
+                </div>`;
+            }
+            
+            return `
+                ${bindingInfo}
+                <div class="form-group">
+                    <label>变量名称 *</label>
+                    <select id="configVariable">
+                        ${variableOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>选择设备 *</label>
+                    <select id="configDevice" onchange="onDeviceChange(this.value)">
+                        <option value="">请选择设备</option>
+                        ${deviceOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>选择寄存器组 *</label>
+                    <select id="configRegister" onchange="onRegisterChange(this.value)" ${!selectedDeviceUuid ? 'disabled' : ''}>
+                        ${registerOptions}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>选择数据点 *</label>
+                    <select id="configDataPoint" ${!selectedRegisterUuid ? 'disabled' : ''}>
+                        ${dataPointOptions}
+                    </select>
+                </div>
+            `;
+        }
+        
+        // 设备选择变化处理
+        async function onDeviceChange(deviceUuid) {
+            const config = currentEditingNode ? JSON.parse(currentEditingNode.dataset.config || '{}') : {};
+            config.deviceUuid = deviceUuid;
+            config.registerUuid = '';
+            config.dataPointUuid = '';
+            currentEditingNode.dataset.config = JSON.stringify(config);
+            
+            // 加载设备详情以获取寄存器组
+            if (deviceUuid) {
+                await loadDeviceDetail(deviceUuid);
+            }
+            
+            // 重新渲染表单
+            document.getElementById('nodeConfigBody').innerHTML = generateSourceNodeConfigForm(config);
+        }
+        
+        // 寄存器组选择变化处理
+        function onRegisterChange(registerUuid) {
+            const config = currentEditingNode ? JSON.parse(currentEditingNode.dataset.config || '{}') : {};
+            config.registerUuid = registerUuid;
+            config.dataPointUuid = '';
+            currentEditingNode.dataset.config = JSON.stringify(config);
+            
+            // 重新渲染表单
+            document.getElementById('nodeConfigBody').innerHTML = generateSourceNodeConfigForm(config);
+        }
+        
+        // ==================== 规则列表 ====================
+        async function loadRuleList() {
+            try {
+                const response = await fetch('/api/rules', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    renderRuleList(result.data);
+                }
+            } catch (error) {
+                console.error('加载规则列表失败:', error);
+            }
+        }
+        
+        function renderRuleList(rules) {
+            const listEl = document.querySelector('.rule-list');
+            listEl.innerHTML = '';
+            
+            rules.forEach(rule => {
+                const item = document.createElement('div');
+                item.className = 'rule-item' + (rule.uuid === currentRuleUuid ? ' active' : '');
+                item.onclick = () => loadRuleDetail(rule.uuid);
+                item.innerHTML = `
+                    <div class="rule-icon">${getRuleIcon(rule.name)}</div>
+                    <div class="rule-info">
+                        <div class="rule-name">${escapeHtml(rule.name)}</div>
+                        <div class="rule-status ${rule.status === 1 ? 'enabled' : 'disabled'}">● ${rule.status === 1 ? '已启用' : '已停用'}</div>
+                    </div>
+                `;
+                listEl.appendChild(item);
+            });
+        }
+        
+        function getRuleIcon(name) {
+            if (name.includes('温度')) return '🌡️';
+            if (name.includes('速度')) return '⚡';
+            if (name.includes('报警')) return '🚨';
+            if (name.includes('通知')) return '🔔';
+            return '⚡';
+        }
+        
+        // ==================== 加载规则详情 ====================
+        async function loadRuleDetail(uuid) {
+            try {
+                const response = await fetch('/api/rules/' + uuid, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    currentRuleUuid = uuid;
+                    document.getElementById('currentRuleName').textContent = result.data.name;
+                    activateEditor(); // 激活编辑器
+                    hideEmptyCanvasMessage(); // 隐藏空状态提示
+                    
+                    // 先加载全局变量缓存
+                    await loadGlobalVariables();
+                    
+                    renderRuleOnCanvas(result.data);
+                    
+                    // 渲染完成后，更新判断节点的阈值显示
+                    updateConditionNodesDisplay();
+                    
+                    // 保存原始规则数据用于变动检测
+                    originalRuleData = JSON.stringify({
+                        name: result.data.name,
+                        description: result.data.description,
+                        status: result.data.status,
+                        nodes: result.data.nodes || [],
+                        edges: result.data.edges || []
+                    });
+                    
+                    loadRuleList(); // 刷新列表高亮
+                }
+            } catch (error) {
+                console.error('加载规则详情失败:', error);
+            }
+        }
+        
+        // 更新所有判断节点的显示（使用实时阈值）
+        function updateConditionNodesDisplay() {
+            document.querySelectorAll('.node[data-node-type="condition"]').forEach(node => {
+                const config = JSON.parse(node.dataset.config || '{}');
+                if (config.condition) {
+                    const liveThreshold = getLiveThresholdForNode(node);
+                    const displayThreshold = liveThreshold !== null ? liveThreshold : (config.threshold || '');
+                    const body = node.querySelector('.node-body');
+                    body.innerHTML = `<div class="node-field"><span class="label">条件:</span><span class="value">${config.condition} ${displayThreshold}</span></div>`;
+                }
+            });
+        }
+        
+        function renderRuleOnCanvas(rule) {
+            // 清空画布（保留组件面板和SVG）
+            clearCanvasNodes();
+            connections = []; // 清空连接线数组
+            
+            // 清除SVG中的所有连线元素
+            document.querySelectorAll('.connection-line').forEach(l => l.remove());
+            
+            // 渲染节点
+            const nodeMap = {};
+            if (rule.nodes) {
+                rule.nodes.forEach((node, index) => {
+                    nodeCounter = Math.max(nodeCounter, index + 1);
+                    const nodeEl = createNodeElement(node);
+                    canvas.appendChild(nodeEl);
+                    nodeMap[node.uuid] = nodeEl;
+                });
+            }
+            
+            // 渲染连接线（延迟执行确保DOM已更新）
+            if (rule.edges && rule.edges.length > 0) {
+                connections = rule.edges.map(edge => ({
+                    uuid: edge.uuid,
+                    sourceNodeUuid: edge.sourceNodeUuid,
+                    targetNodeUuid: edge.targetNodeUuid,
+                    sourcePort: edge.sourcePort,
+                    targetPort: edge.targetPort
+                }));
+                // 使用 requestAnimationFrame 确保 DOM 渲染完成
+                requestAnimationFrame(() => {
+                    renderConnections();
+                });
+            } else {
+                connections = [];
+            }
+        }
+        
+        function clearCanvasNodes() {
+            document.querySelectorAll('.node').forEach(n => n.remove());
+        }
+        
+        function createNodeElement(nodeData) {
+            const typeMap = {
+                'source': { class: 'source', icon: '📡', name: '源节点' },
+                'condition': { class: 'condition', icon: '⚖️', name: '判断节点' },
+                'operation': { class: 'operation', icon: '🔀', name: '运算节点' },
+                'action': { class: 'action', icon: '🚨', name: '报警节点' }
+            };
+            
+            const type = typeMap[nodeData.nodeType] || typeMap['source'];
+            const node = document.createElement('div');
+            node.className = `node ${type.class}`;
+            node.id = 'node-' + nodeCounter++;
+            node.dataset.uuid = nodeData.uuid;
+            node.dataset.nodeType = nodeData.nodeType || 'source';
+            node.dataset.config = nodeData.config || '{}';
+            node.style.left = (nodeData.posX || 100) + 'px';
+            node.style.top = (nodeData.posY || 100) + 'px';
+            
+            // 解析config
+            let config = {};
+            try {
+                config = JSON.parse(nodeData.config || '{}');
+            } catch(e) {}
+            
+            // 端口
+            let portsHtml = '';
+            if (nodeData.nodeType !== 'source') {
+                portsHtml += '<div class="port port-input"></div>';
+            }
+            if (nodeData.nodeType === 'operation') {
+                // 运算节点有两个输出：true 和 false
+                portsHtml += '<div class="port port-output port-output-true" data-output-type="true" title="真"></div>';
+                portsHtml += '<div class="port port-output port-output-false" data-output-type="false" title="假"></div>';
+            } else if (nodeData.nodeType !== 'action') {
+                portsHtml += '<div class="port port-output"></div>';
+            }
+            
+            // 生成节点body内容
+            let bodyHtml = '';
+            switch(nodeData.nodeType) {
+                case 'source':
+                    if (config.variable) {
+                        bodyHtml += `<div class="node-field"><span class="label">变量:</span><span class="value">${config.variable}</span></div>`;
+                    }
+                    if (config.deviceName && config.dataPointName) {
+                        bodyHtml += `<div class="node-field"><span class="label">绑定:</span><span class="value">${config.deviceName} - ${config.dataPointName}</span></div>`;
+                    } else if (!config.variable) {
+                        bodyHtml += `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">双击配置</span></div>`;
+                    }
+                    break;
+                case 'condition':
+                    if (config.condition) {
+                        // 初始显示使用配置中的阈值，稍后 updateConditionNodesDisplay 会更新为实时值
+                        bodyHtml += `<div class="node-field"><span class="label">条件:</span><span class="value">${config.condition} ${config.threshold || ''}</span></div>`;
+                    } else {
+                        bodyHtml += `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">双击配置</span></div>`;
+                    }
+                    break;
+                case 'operation':
+                    if (config.operator) {
+                        const operatorText = {'AND': '与运算', 'OR': '或运算', 'NOT': '非运算'}[config.operator] || config.operator;
+                        bodyHtml += `<div class="node-field"><span class="label">运算:</span><span class="value">${operatorText}</span></div>`;
+                    } else {
+                        bodyHtml += `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">双击配置</span></div>`;
+                    }
+                    break;
+                case 'action':
+                    if (config.actionType) {
+                        const actionText = {'alarm': '报警', 'notify': '通知', 'log': '记录日志'}[config.actionType] || config.actionType;
+                        bodyHtml += `<div class="node-field"><span class="label">动作:</span><span class="value">${actionText}</span></div>`;
+                    }
+                    if (config.message) {
+                        const shortMsg = config.message.length > 15 ? config.message.substring(0, 15) + '...' : config.message;
+                        bodyHtml += `<div class="node-field"><span class="label">消息:</span><span class="value">${shortMsg}</span></div>`;
+                    }
+                    if (!config.actionType) {
+                        bodyHtml += `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">双击配置</span></div>`;
+                    }
+                    break;
+                default:
+                    bodyHtml += `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">双击配置</span></div>`;
+            }
+            
+            node.innerHTML = `
+                ${portsHtml}
+                <div class="node-header">
+                    <div class="node-icon ${type.class}">${type.icon}</div>
+                    <div class="node-title">${nodeData.nodeName || type.name}</div>
+                    <span class="node-close" onclick="event.stopPropagation();this.closest('.node').remove()">×</span>
+                </div>
+                <div class="node-body">
+                    ${bodyHtml}
+                </div>
+            `;
+            
+            // 绑定单击事件选中节点
+            node.addEventListener('mousedown', function(e) {
+                if (e.target.classList.contains('node-close') || e.target.classList.contains('port')) return;
+                selectNode(this);
+            });
+            
+            // 绑定双击事件打开配置
+            node.addEventListener('dblclick', function(e) {
+                if (e.target.classList.contains('node-close') || e.target.classList.contains('port')) return;
+                openNodeConfig(node.id);
+            });
+            
+            // 绑定端口事件
+            bindPortEvents(node);
+            
+            makeNodeDraggable(node);
+            return node;
+        }
+        
+        // 绑定端口事件（连线功能）
+        function bindPortEvents(node) {
+            const outputPorts = node.querySelectorAll('.port-output');
+            const inputPort = node.querySelector('.port-input');
+            
+            // 处理所有输出端口（支持运算节点的 true/false 双输出）
+            outputPorts.forEach(port => {
+                port.addEventListener('mousedown', function(e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const outputType = this.dataset.outputType || 'output';
+                    startDrawLine(node, 'output', e, outputType);
+                });
+            });
+            
+            if (inputPort) {
+                inputPort.addEventListener('mouseup', function(e) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    endDrawLine(node, 'input');
+                });
+            }
+        }
+        
+        // 开始画线
+        function startDrawLine(node, portType, e, outputType) {
+            isDrawingLine = true;
+            lineStartPort = {
+                nodeId: node.id,
+                nodeUuid: node.dataset.uuid,
+                portType: portType,
+                outputType: outputType
+            };
+            
+            // 添加视觉反馈
+            const svg = document.querySelector('.connections-svg');
+            svg.classList.add('drawing');
+            
+            // 高亮起始端口
+            const port = outputType ? 
+                node.querySelector(`.port-output[data-output-type="${outputType}"]`) : 
+                node.querySelector('.port-output');
+            if (port) {
+                port.classList.add('active');
+            }
+            
+            // 绑定全局鼠标事件来处理画线结束
+            document.addEventListener('mouseup', handleGlobalMouseUp);
+        }
+        
+        // 全局鼠标释放处理
+        function handleGlobalMouseUp(e) {
+            if (!isDrawingLine) return;
+            
+            // 使用 elementFromPoint 获取鼠标位置下的元素
+            const elem = document.elementFromPoint(e.clientX, e.clientY);
+            
+            // 检查是否在输入端口上
+            let target = elem;
+            while (target && !target.classList.contains('port-input')) {
+                target = target.parentElement;
+            }
+            
+            if (target && target.classList.contains('port-input')) {
+                const node = target.closest('.node');
+                if (node) {
+                    endDrawLine(node, 'input');
+                }
+            } else {
+                // 如果不在输入端口上，取消画线
+                cancelDrawLine();
+            }
+            
+            // 移除全局事件监听
+            document.removeEventListener('mouseup', handleGlobalMouseUp);
+        }
+        
+        // 取消画线
+        function cancelDrawLine() {
+            if (isDrawingLine && lineStartPort) {
+                // 恢复端口样式
+                const startNode = document.getElementById(lineStartPort.nodeId);
+                if (startNode) {
+                    const outputType = lineStartPort.outputType;
+                    const port = outputType ? 
+                        startNode.querySelector(`.port-output[data-output-type="${outputType}"]`) : 
+                        startNode.querySelector('.port-output');
+                    if (port) {
+                        port.classList.remove('active');
+                    }
+                }
+                
+                isDrawingLine = false;
+                lineStartPort = null;
+                
+                const svg = document.querySelector('.connections-svg');
+                svg.classList.remove('drawing');
+            }
+        }
+        
+        // 结束画线
+        function endDrawLine(node, portType) {
+            if (!isDrawingLine || !lineStartPort) return;
+            
+            // 清除视觉反馈
+            const startNode = document.getElementById(lineStartPort.nodeId);
+            if (startNode) {
+                const outputType = lineStartPort.outputType;
+                const port = outputType ? 
+                    startNode.querySelector(`.port-output[data-output-type="${outputType}"]`) : 
+                    startNode.querySelector('.port-output');
+                if (port) {
+                    port.classList.remove('active');
+                }
+            }
+            const svg = document.querySelector('.connections-svg');
+            svg.classList.remove('drawing');
+            
+            // 不能连接自己
+            if (lineStartPort.nodeId === node.id) {
+                isDrawingLine = false;
+                lineStartPort = null;
+                return;
+            }
+            
+            // 检查是否已存在相同连接
+            const exists = connections.some(conn => 
+                conn.sourceNodeUuid === lineStartPort.nodeUuid && 
+                conn.targetNodeUuid === node.dataset.uuid
+            );
+            if (exists) {
+                isDrawingLine = false;
+                lineStartPort = null;
+                return;
+            }
+            
+            // 添加连接
+            const newConn = {
+                uuid: generateUUID(),
+                sourceNodeUuid: lineStartPort.nodeUuid,
+                targetNodeUuid: node.dataset.uuid,
+                sourcePort: lineStartPort.outputType || 'output',
+                targetPort: 'input'
+            };
+            connections.push(newConn);
+            
+            // 重新渲染连接线
+            renderConnections();
+            
+            isDrawingLine = false;
+            lineStartPort = null;
+        }
+        
+        // 渲染连接线
+        function renderConnections() {
+            // 清除旧连线和选中状态
+            document.querySelectorAll('.connection-line').forEach(l => l.remove());
+            clearConnectionSelection();
+            clearNodeSelection();
+            
+            const svg = document.querySelector('.connections-svg');
+            if (!svg) return;
+            
+            // 确保SVG尺寸与画布一致
+            const canvasRect = canvas.getBoundingClientRect();
+            svg.style.width = canvasRect.width + 'px';
+            svg.style.height = canvasRect.height + 'px';
+            
+            connections.forEach(conn => {
+                const sourceNode = document.querySelector(`[data-uuid="${conn.sourceNodeUuid}"]`);
+                const targetNode = document.querySelector(`[data-uuid="${conn.targetNodeUuid}"]`);
+                
+                if (sourceNode && targetNode) {
+                    drawConnectionLine(sourceNode, targetNode, svg, conn);
+                }
+            });
+        }
+        
+        // 绘制连接线（贝塞尔曲线）
+        function drawConnectionLine(sourceNode, targetNode, svg, conn) {
+            // 根据 sourcePort 选择正确的输出端口
+            let outputPort;
+            if (conn.sourcePort === 'true') {
+                outputPort = sourceNode.querySelector('.port-output-true');
+            } else if (conn.sourcePort === 'false') {
+                outputPort = sourceNode.querySelector('.port-output-false');
+            } else {
+                outputPort = sourceNode.querySelector('.port-output');
+            }
+            const inputPort = targetNode.querySelector('.port-input');
+            const canvasRect = canvas.getBoundingClientRect();
+            
+            // 获取端口中心位置
+            let x1, y1, x2, y2;
+            
+            if (outputPort) {
+                const portRect = outputPort.getBoundingClientRect();
+                x1 = portRect.left + portRect.width / 2 - canvasRect.left;
+                y1 = portRect.top + portRect.height / 2 - canvasRect.top;
+            } else {
+                const sourceRect = sourceNode.getBoundingClientRect();
+                x1 = sourceRect.right - canvasRect.left;
+                y1 = sourceRect.top + sourceRect.height / 2 - canvasRect.top;
+            }
+            
+            if (inputPort) {
+                const portRect = inputPort.getBoundingClientRect();
+                x2 = portRect.left + portRect.width / 2 - canvasRect.left;
+                y2 = portRect.top + portRect.height / 2 - canvasRect.top;
+            } else {
+                const targetRect = targetNode.getBoundingClientRect();
+                x2 = targetRect.left - canvasRect.left;
+                y2 = targetRect.top + targetRect.height / 2 - canvasRect.top;
+            }
+            
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('class', 'connection-line');
+            path.setAttribute('d', `M ${x1} ${y1} C ${x1 + 50} ${y1}, ${x2 - 50} ${y2}, ${x2} ${y2}`);
+            path.setAttribute('stroke', '#3b82f6');
+            path.setAttribute('stroke-width', '3');
+            path.setAttribute('fill', 'none');
+            
+            // 绑定点击事件
+            path.addEventListener('mousedown', function(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                selectConnection(conn, this);
+            });
+            
+            svg.appendChild(path);
+        }
+        
+        // 选中的连线
+        let selectedConnection = null;
+        let selectedConnectionElement = null;
+        
+        // 选中的节点
+        let selectedNode = null;
+        
+        // 选中连线
+        function selectConnection(conn, element) {
+            // 清除之前的选中状态
+            clearNodeSelection();
+            if (selectedConnectionElement) {
+                selectedConnectionElement.classList.remove('selected');
+            }
+            
+            // 设置新的选中状态
+            selectedConnection = conn;
+            selectedConnectionElement = element;
+            element.classList.add('selected');
+        }
+        
+        // 清除连线选中状态
+        function clearConnectionSelection() {
+            if (selectedConnectionElement) {
+                selectedConnectionElement.classList.remove('selected');
+                selectedConnectionElement = null;
+                selectedConnection = null;
+            }
+        }
+        
+        // 选中节点
+        function selectNode(node) {
+            // 清除之前的选中状态
+            clearNodeSelection();
+            clearConnectionSelection();
+            
+            // 设置新的选中状态
+            selectedNode = node;
+            node.classList.add('selected');
+        }
+        
+        // 清除节点选中状态
+        function clearNodeSelection() {
+            if (selectedNode) {
+                selectedNode.classList.remove('selected');
+                selectedNode = null;
+            }
+        }
+        
+        // 删除选中的节点
+        function deleteSelectedNode() {
+            if (!selectedNode) return;
+            
+            const nodeUuid = selectedNode.dataset.uuid;
+            
+            // 删除与该节点相关的所有连线
+            connections = connections.filter(conn => 
+                conn.sourceNodeUuid !== nodeUuid && 
+                conn.targetNodeUuid !== nodeUuid
+            );
+            
+            // 删除节点
+            selectedNode.remove();
+            selectedNode = null;
+            
+            // 重新渲染连线
+            renderConnections();
+        }
+        
+        // 删除选中的连线
+        function deleteSelectedConnection() {
+            if (!selectedConnection) return;
+            
+            // 从 connections 数组中移除
+            const index = connections.findIndex(conn => 
+                conn.sourceNodeUuid === selectedConnection.sourceNodeUuid &&
+                conn.targetNodeUuid === selectedConnection.targetNodeUuid
+            );
+            if (index > -1) {
+                connections.splice(index, 1);
+            }
+            
+            // 清除选中状态并重新渲染
+            clearConnectionSelection();
+            renderConnections();
+        }
+        
+        // 更新所有连接线（节点拖动时调用）
+        function updateConnections() {
+            renderConnections();
+        }
+        
+        // ==================== 节点配置 ====================
+        async function openNodeConfig(nodeId) {
+            const node = document.getElementById(nodeId);
+            if (!node) return;
+            
+            currentEditingNode = node;
+            const nodeType = node.dataset.nodeType;
+            const config = JSON.parse(node.dataset.config || '{}');
+            
+            // 如果是源节点或判断节点，先加载全局变量列表
+            if (nodeType === 'source' || nodeType === 'condition') {
+                await loadGlobalVariables();
+            }
+            
+            document.getElementById('nodeConfigTitle').textContent = '配置' + getNodeTypeName(nodeType);
+            document.getElementById('nodeConfigBody').innerHTML = generateNodeConfigForm(nodeType, config);
+            document.getElementById('nodeConfigModal').classList.add('active');
+        }
+        
+        function closeNodeConfigModal() {
+            document.getElementById('nodeConfigModal').classList.remove('active');
+            currentEditingNode = null;
+        }
+        
+        // ==================== 规则测试功能 ====================
+        
+        // 打开测试弹窗
+        function openTestModal() {
+            // 收集所有源节点的变量
+            const sourceNodes = [];
+            document.querySelectorAll('.node').forEach(node => {
+                if (node.dataset.nodeType === 'source') {
+                    const config = JSON.parse(node.dataset.config || '{}');
+                    if (config.variable) {
+                        sourceNodes.push({
+                            variable: config.variable,
+                            deviceName: config.deviceName,
+                            dataPointName: config.dataPointName
+                        });
+                    }
+                }
+            });
+            
+            if (sourceNodes.length === 0) {
+                alert('当前规则没有配置变量的源节点，无法测试');
+                return;
+            }
+            
+            // 生成变量输入表单
+            let html = '<div style="margin-bottom: 16px; color: #666; font-size: 13px;">请为以下变量输入测试值：</div>';
+            sourceNodes.forEach((node, index) => {
+                const label = node.deviceName && node.dataPointName 
+                    ? `${node.variable} (${node.deviceName} - ${node.dataPointName})`
+                    : node.variable;
+                html += `
+                    <div class="form-group">
+                        <label>${label}</label>
+                        <input type="number" id="testVar_${index}" data-variable="${node.variable}" placeholder="请输入数值">
+                    </div>
+                `;
+            });
+            
+            document.getElementById('testModalBody').innerHTML = html;
+            document.getElementById('testModal').classList.add('active');
+        }
+        
+        // 关闭测试弹窗
+        function closeTestModal() {
+            document.getElementById('testModal').classList.remove('active');
+        }
+        
+        // 提交测试 - 纯前端验证
+        function submitTest() {
+            // 收集输入的变量值
+            const variables = {};
+            const inputs = document.querySelectorAll('#testModalBody input[type="number"]');
+            inputs.forEach(input => {
+                const varName = input.dataset.variable;
+                const value = parseFloat(input.value);
+                if (!isNaN(value)) {
+                    variables[varName] = value;
+                }
+            });
+            
+            // 使用前端规则引擎执行测试
+            const result = executeRuleTest(variables);
+            showTestResult(result);
+            
+            closeTestModal();
+        }
+        
+        // 执行规则测试（简化版）
+        function executeRuleTest(variables) {
+            // 获取所有节点和连接
+            const nodes = [];
+            const nodeMap = {};
+            
+            document.querySelectorAll('.node').forEach(node => {
+                const config = JSON.parse(node.dataset.config || '{}');
+                const nodeData = {
+                    uuid: node.dataset.uuid,
+                    type: node.dataset.nodeType,
+                    config: config
+                };
+                nodes.push(nodeData);
+                nodeMap[nodeData.uuid] = nodeData;
+            });
+            
+            // 构建节点连接关系图
+            const incomingMap = {}; // 目标节点 -> [源节点uuid数组]
+            connections.forEach(conn => {
+                if (!incomingMap[conn.targetNodeUuid]) {
+                    incomingMap[conn.targetNodeUuid] = [];
+                }
+                incomingMap[conn.targetNodeUuid].push(conn.sourceNodeUuid);
+            });
+            
+            // 构建执行顺序（从源节点开始，拓扑排序）
+            const executionOrder = [];
+            const visited = new Set();
+            
+            function visitNode(nodeUuid) {
+                if (visited.has(nodeUuid)) return;
+                visited.add(nodeUuid);
+                
+                // 先访问所有前置节点
+                const incoming = incomingMap[nodeUuid] || [];
+                for (const sourceUuid of incoming) {
+                    visitNode(sourceUuid);
+                }
+                
+                executionOrder.push(nodeMap[nodeUuid]);
+            }
+            
+            // 从所有节点开始遍历
+            nodes.forEach(node => visitNode(node.uuid));
+            
+            // 执行规则
+            const context = { ...variables };
+            let finalResult = null;
+            let actionTriggered = false;
+            let conditionDetails = []; // 记录每个条件的判断详情
+            
+            for (const node of executionOrder) {
+                switch (node.type) {
+                    case 'source':
+                        // 源节点值已经在 context 中
+                        break;
+                    case 'condition':
+                        if (node.config.condition && node.config.threshold !== undefined) {
+                            // 查找上游源节点的变量名
+                            let varName = node.config.variable;
+                            
+                            // 如果没有直接配置变量名，从上游源节点获取
+                            if (!varName) {
+                                const incoming = incomingMap[node.uuid] || [];
+                                for (const sourceUuid of incoming) {
+                                    const sourceNode = nodeMap[sourceUuid];
+                                    if (sourceNode && sourceNode.type === 'source' && sourceNode.config.variable) {
+                                        varName = sourceNode.config.variable;
+                                        break;
+                                    }
+                                }
+                            }
+                            
+                            const varValue = context[varName];
+                            const threshold = parseFloat(node.config.threshold);
+                            
+                            if (varValue !== undefined && varName) {
+                                let conditionMet = false;
+                                switch (node.config.condition) {
+                                    case '>': conditionMet = varValue > threshold; break;
+                                    case '<': conditionMet = varValue < threshold; break;
+                                    case '==': conditionMet = varValue == threshold; break;
+                                    case '>=': conditionMet = varValue >= threshold; break;
+                                    case '<=': conditionMet = varValue <= threshold; break;
+                                }
+                                finalResult = conditionMet;
+                                context[`result_${node.uuid}`] = conditionMet;
+                                
+                                conditionDetails.push({
+                                    variable: varName,
+                                    value: varValue,
+                                    condition: node.config.condition,
+                                    threshold: threshold,
+                                    result: conditionMet
+                                });
+                            }
+                        }
+                        break;
+                    case 'operation':
+                        // 执行运算节点逻辑（AND/OR/NOT）
+                        if (node.config.operator) {
+                            const incoming = incomingMap[node.uuid] || [];
+                            const inputs = [];
+                            
+                            // 收集上游节点的条件结果
+                            for (const sourceUuid of incoming) {
+                                const resultKey = `result_${sourceUuid}`;
+                                if (context[resultKey] !== undefined) {
+                                    inputs.push(context[resultKey]);
+                                }
+                            }
+                            
+                            if (inputs.length > 0) {
+                                let opResult = false;
+                                switch (node.config.operator) {
+                                    case 'AND':
+                                        opResult = inputs.every(v => v === true);
+                                        break;
+                                    case 'OR':
+                                        opResult = inputs.some(v => v === true);
+                                        break;
+                                    case 'NOT':
+                                        opResult = !inputs[0];
+                                        break;
+                                }
+                                finalResult = opResult;
+                                context[`result_${node.uuid}`] = opResult;
+                            }
+                        }
+                        break;
+                    case 'action':
+                        if (finalResult === true) {
+                            actionTriggered = true;
+                        }
+                        break;
+                }
+            }
+            
+            return {
+                variables: variables,
+                conditionResult: finalResult,
+                conditionDetails: conditionDetails,
+                actionTriggered: actionTriggered,
+                executionOrder: executionOrder.map(n => n.type)
+            };
+        }
+        
+        // 显示测试结果
+        function showTestResult(result) {
+            let html = '';
+            
+            // 输入变量
+            html += '<div style="margin-bottom: 16px;">';
+            html += '<h4 style="margin-bottom: 8px; color: #333;">输入变量：</h4>';
+            for (const [key, value] of Object.entries(result.variables)) {
+                html += `<div style="padding: 8px; background: #f5f5f5; border-radius: 4px; margin-bottom: 4px;">${key} = ${value}</div>`;
+            }
+            html += '</div>';
+            
+            // 条件判断结果
+            html += '<div style="margin-bottom: 16px;">';
+            html += '<h4 style="margin-bottom: 8px; color: #333;">条件判断：</h4>';
+            if (result.conditionDetails && result.conditionDetails.length > 0) {
+                result.conditionDetails.forEach(detail => {
+                    const color = detail.result ? '#22c55e' : '#ef4444';
+                    const text = detail.result ? '满足 ✓' : '不满足 ✗';
+                    const conditionText = `${detail.variable} ${detail.condition} ${detail.threshold}`;
+                    html += `<div style="padding: 12px; background: ${color}15; color: ${color}; border-radius: 4px; margin-bottom: 8px;">`;
+                    html += `<div style="font-weight: 500;">${conditionText}</div>`;
+                    html += `<div style="font-size: 12px; margin-top: 4px; color: #666;">${detail.variable} = ${detail.value} ${detail.result ? '≥' : '<'} 阈值 ${detail.threshold} → ${text}</div>`;
+                    html += `</div>`;
+                });
+            } else if (result.conditionResult !== null) {
+                const color = result.conditionResult ? '#22c55e' : '#ef4444';
+                const text = result.conditionResult ? '满足条件 ✓' : '不满足条件 ✗';
+                html += `<div style="padding: 12px; background: ${color}15; color: ${color}; border-radius: 4px; font-weight: 500;">${text}</div>`;
+            } else {
+                html += '<div style="padding: 12px; background: #f5f5f5; border-radius: 4px; color: #666;">无条件判断（请检查判断节点是否已配置条件和阈值，并与源节点连线）</div>';
+            }
+            html += '</div>';
+            
+            // 动作触发
+            html += '<div style="margin-bottom: 16px;">';
+            html += '<h4 style="margin-bottom: 8px; color: #333;">动作触发：</h4>';
+            if (result.actionDetails && result.actionDetails.length > 0) {
+                // 显示所有报警节点的状态
+                result.actionDetails.forEach(action => {
+                    const color = action.triggered ? '#22c55e' : '#666';
+                    const bgColor = action.triggered ? '#22c55e15' : '#f5f5f5';
+                    const icon = action.triggered ? '🚨' : '○';
+                    const statusText = action.triggered ? '已触发' : '未触发';
+                    html += `<div style="padding: 12px; background: ${bgColor}; color: ${color}; border-radius: 4px; margin-bottom: 8px;">`;
+                    html += `<div style="font-weight: 500;">${icon} ${action.nodeName || '报警节点'} - ${statusText}</div>`;
+                    html += `<div style="font-size: 12px; margin-top: 4px; color: #666;">${action.actionType}: ${action.message}</div>`;
+                    html += `</div>`;
+                });
+            } else if (result.actionTriggered) {
+                html += '<div style="padding: 12px; background: #22c55e15; color: #22c55e; border-radius: 4px; font-weight: 500;">报警动作已触发 🚨</div>';
+            } else {
+                html += '<div style="padding: 12px; background: #f5f5f5; border-radius: 4px; color: #666;">无动作触发（条件未满足或未连接到报警节点）</div>';
+            }
+            html += '</div>';
+            
+            document.getElementById('testResultBody').innerHTML = html;
+            document.getElementById('testResultModal').classList.add('active');
+        }
+        
+        // 关闭测试结果弹窗
+        function closeTestResultModal() {
+            document.getElementById('testResultModal').classList.remove('active');
+        }
+        
+        // ==================== 规则执行（调用后端接口）====================
+        async function executeRule() {
+            if (!currentRuleUuid) {
+                alert('请先保存规则');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/rules/' + currentRuleUuid + '/execute', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    }
+                });
+                
+                const result = await response.json();
+                if (result.code === 200) {
+                    showExecuteResult(result.data);
+                } else {
+                    alert('执行失败: ' + result.message);
+                }
+            } catch (error) {
+                console.error('执行失败:', error);
+                alert('执行失败: ' + error.message);
+            }
+        }
+        
+        // 显示规则执行结果
+        function showExecuteResult(data) {
+            let html = '';
+            
+            // 随机生成的参数
+            html += '<div style="margin-bottom: 16px;">';
+            html += '<h4 style="margin-bottom: 8px; color: #333;">设备数据（随机生成）：</h4>';
+            if (data.variables && Object.keys(data.variables).length > 0) {
+                for (const [key, value] of Object.entries(data.variables)) {
+                    html += `<div style="padding: 8px; background: #f5f5f5; border-radius: 4px; margin-bottom: 4px;">${key} = ${value}</div>`;
+                }
+            } else {
+                html += '<div style="padding: 8px; background: #f5f5f5; border-radius: 4px; color: #666;">无变量数据</div>';
+            }
+            html += '</div>';
+            
+            // 所有报警节点的触发状态
+            html += '<div style="margin-bottom: 16px;">';
+            html += '<h4 style="margin-bottom: 8px; color: #333;">报警节点状态：</h4>';
+            if (data.actionDetails && data.actionDetails.length > 0) {
+                data.actionDetails.forEach(action => {
+                    const color = action.triggered ? '#22c55e' : '#666';
+                    const bgColor = action.triggered ? '#22c55e15' : '#f5f5f5';
+                    const icon = action.triggered ? '🚨' : '○';
+                    const statusText = action.triggered ? '已触发' : '未触发';
+                    html += `<div style="padding: 12px; background: ${bgColor}; color: ${color}; border-radius: 4px; margin-bottom: 8px;">`;
+                    html += `<div style="font-weight: 500;">${icon} ${action.nodeName || '报警节点'} - ${statusText}</div>`;
+                    html += `<div style="font-size: 12px; margin-top: 4px; color: #666;">${action.actionType}: ${action.message}</div>`;
+                    html += `</div>`;
+                });
+            } else {
+                html += '<div style="padding: 12px; background: #f5f5f5; border-radius: 4px; color: #666;">无报警节点</div>';
+            }
+            html += '</div>';
+            
+            document.getElementById('executeResultBody').innerHTML = html;
+            document.getElementById('executeResultModal').classList.add('active');
+        }
+        
+        // 关闭执行结果弹窗
+        function closeExecuteResultModal() {
+            document.getElementById('executeResultModal').classList.remove('active');
+        }
+        
+        function getNodeTypeName(type) {
+            const names = {
+                'source': '源节点',
+                'condition': '判断节点',
+                'operation': '运算节点',
+                'action': '报警节点'
+            };
+            return names[type] || '节点';
+        }
+        
+        function generateNodeConfigForm(nodeType, config) {
+            switch(nodeType) {
+                case 'source':
+                    return generateSourceNodeConfigForm(config);
+                case 'condition':
+                    // 获取上游源节点的变量值作为阈值
+                    const autoThreshold = getSourceNodeVariableValue();
+                    const displayThreshold = autoThreshold !== null ? autoThreshold : (config.threshold || '');
+                    
+                    return `
+                        <div class="form-group">
+                            <label>判断条件 *</label>
+                            <select id="configCondition">
+                                <option value=">" ${config.condition === '>' ? 'selected' : ''}>大于 (>)</option>
+                                <option value="<" ${config.condition === '<' ? 'selected' : ''}>小于 (<)</option>
+                                <option value=">=" ${config.condition === '>=' ? 'selected' : ''}>大于等于 (>=)</option>
+                                <option value="<=" ${config.condition === '<=' ? 'selected' : ''}>小于等于 (<=)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>阈值（自动获取自全局变量）</label>
+                            <input type="text" id="configThreshold" value="${displayThreshold}" readonly style="background: #f5f5f5; cursor: not-allowed;">
+                            ${autoThreshold === null ? '<div style="color: #f44336; font-size: 12px; margin-top: 4px;">未找到上游源节点或全局变量值</div>' : ''}
+                        </div>
+                    `;
+                case 'operation':
+                    return `
+                        <div class="form-group">
+                            <label>运算类型 *</label>
+                            <select id="configOperator">
+                                <option value="AND" ${config.operator === 'AND' ? 'selected' : ''}>与运算 (AND)</option>
+                                <option value="OR" ${config.operator === 'OR' ? 'selected' : ''}>或运算 (OR)</option>
+                                <option value="NOT" ${config.operator === 'NOT' ? 'selected' : ''}>非运算 (NOT)</option>
+                            </select>
+                        </div>
+                    `;
+                case 'action':
+                    return `
+                        <div class="form-group">
+                            <label>动作类型 *</label>
+                            <select id="configActionType">
+                                <option value="alarm" ${config.actionType === 'alarm' ? 'selected' : ''}>报警</option>
+                                <option value="notify" ${config.actionType === 'notify' ? 'selected' : ''}>通知</option>
+                                <option value="log" ${config.actionType === 'log' ? 'selected' : ''}>记录日志</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>消息内容 *</label>
+                            <textarea id="configMessage" placeholder="例如：温度过高报警">${config.message || ''}</textarea>
+                        </div>
+                    `;
+                default:
+                    return '<p>未知节点类型</p>';
+            }
+        }
+        
+        function saveNodeConfig() {
+            if (!currentEditingNode) return;
+            
+            const nodeType = currentEditingNode.dataset.nodeType;
+            let config = {};
+            
+            switch(nodeType) {
+                case 'source':
+                    config.variable = document.getElementById('configVariable').value;
+                    const deviceSelect = document.getElementById('configDevice');
+                    const registerSelect = document.getElementById('configRegister');
+                    const dataPointSelect = document.getElementById('configDataPoint');
+                    
+                    if (deviceSelect) {
+                        config.deviceUuid = deviceSelect.value;
+                        config.deviceName = deviceSelect.options[deviceSelect.selectedIndex]?.text || '';
+                    }
+                    if (registerSelect) {
+                        config.registerUuid = registerSelect.value;
+                        config.registerName = registerSelect.options[registerSelect.selectedIndex]?.text || '';
+                    }
+                    if (dataPointSelect) {
+                        config.dataPointUuid = dataPointSelect.value;
+                        config.dataPointName = dataPointSelect.options[dataPointSelect.selectedIndex]?.text || '';
+                    }
+                    break;
+                case 'condition':
+                    config.condition = document.getElementById('configCondition').value;
+                    config.threshold = document.getElementById('configThreshold').value;
+                    break;
+                case 'operation':
+                    config.operator = document.getElementById('configOperator').value;
+                    break;
+                case 'action':
+                    config.actionType = document.getElementById('configActionType').value;
+                    config.message = document.getElementById('configMessage').value;
+                    break;
+            }
+            
+            currentEditingNode.dataset.config = JSON.stringify(config);
+            
+            // 更新节点显示
+            const body = currentEditingNode.querySelector('.node-body');
+            const typeName = getNodeTypeName(nodeType);
+            let configHtml = '';
+            
+            switch(nodeType) {
+                case 'source':
+                    // 源节点：显示变量名和绑定的数据点
+                    if (config.variable) {
+                        configHtml += `<div class="node-field"><span class="label">变量:</span><span class="value">${config.variable}</span></div>`;
+                    }
+                    if (config.deviceName && config.dataPointName) {
+                        configHtml += `<div class="node-field"><span class="label">绑定:</span><span class="value">${config.deviceName} - ${config.dataPointName}</span></div>`;
+                    } else {
+                        configHtml += `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">未绑定数据点</span></div>`;
+                    }
+                    break;
+                case 'condition':
+                    // 判断节点：显示条件和阈值（阈值从 global_variable 实时获取）
+                    if (config.condition) {
+                        const liveThreshold = getLiveThresholdForNode(currentEditingNode);
+                        const displayThreshold = liveThreshold !== null ? liveThreshold : (config.threshold || '');
+                        configHtml += `<div class="node-field"><span class="label">条件:</span><span class="value">${config.condition} ${displayThreshold}</span></div>`;
+                    }
+                    break;
+                case 'operation':
+                    // 运算节点：显示运算类型
+                    if (config.operator) {
+                        const operatorText = {
+                            'AND': '与运算',
+                            'OR': '或运算',
+                            'NOT': '非运算'
+                        }[config.operator] || config.operator;
+                        configHtml += `<div class="node-field"><span class="label">运算:</span><span class="value">${operatorText}</span></div>`;
+                    }
+                    break;
+                case 'action':
+                    // 报警节点：显示动作类型和消息
+                    if (config.actionType) {
+                        const actionText = {
+                            'alarm': '报警',
+                            'notify': '通知',
+                            'log': '记录日志'
+                        }[config.actionType] || config.actionType;
+                        configHtml += `<div class="node-field"><span class="label">动作:</span><span class="value">${actionText}</span></div>`;
+                    }
+                    if (config.message) {
+                        const shortMsg = config.message.length > 15 ? config.message.substring(0, 15) + '...' : config.message;
+                        configHtml += `<div class="node-field"><span class="label">消息:</span><span class="value">${shortMsg}</span></div>`;
+                    }
+                    break;
+            }
+            
+            // 如果没有配置内容，显示提示
+            if (!configHtml) {
+                configHtml = `<div class="node-field"><span class="label">状态:</span><span class="value" style="color: #999;">双击配置</span></div>`;
+            }
+            
+            body.innerHTML = configHtml;
+            
+            closeNodeConfigModal();
+        }
+        
+        // ==================== 拖拽功能 ====================
+        function initDragAndDrop() {
+            // 组件库项拖拽开始
+            document.querySelectorAll('.component-item').forEach(item => {
+                item.draggable = true;
+                item.addEventListener('dragstart', function(e) {
+                    const type = this.querySelector('span').textContent;
+                    draggedNodeType = type;
+                    e.dataTransfer.effectAllowed = 'copy';
+                    this.style.opacity = '0.5';
+                });
+                item.addEventListener('dragend', function() {
+                    this.style.opacity = '1';
+                });
+            });
+            
+            // 画布拖放区域
+            canvas.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'copy';
+            });
+            
+            canvas.addEventListener('drop', function(e) {
+                e.preventDefault();
+                if (!draggedNodeType) return;
+                
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                createNewNode(draggedNodeType, x, y);
+                draggedNodeType = null;
+            });
+        }
+        
+        function createNewNode(type, x, y) {
+            nodeCounter++;
+            const nodeId = 'node-' + nodeCounter;
+            const nodeUuid = generateUUID();
+            
+            const nodeConfig = {
+                '源节点': { type: 'source', class: 'source', icon: '📡' },
+                '判断节点': { type: 'condition', class: 'condition', icon: '⚖️' },
+                '运算节点': { type: 'operation', class: 'operation', icon: '🔀' },
+                '报警节点': { type: 'action', class: 'action', icon: '🚨' }
+            };
+            
+            const config = nodeConfig[type];
+            if (!config) return;
+            
+            const node = document.createElement('div');
+            node.className = `node ${config.class}`;
+            node.id = nodeId;
+            node.dataset.uuid = nodeUuid;
+            node.dataset.nodeType = config.type;
+            node.dataset.config = '{}';
+            node.style.left = (x - 110) + 'px';
+            node.style.top = (y - 40) + 'px';
+            
+            let portsHtml = '';
+            if (type !== '源节点') {
+                portsHtml += '<div class="port port-input"></div>';
+            }
+            if (type === '运算节点') {
+                // 运算节点有两个输出：true 和 false
+                portsHtml += '<div class="port port-output port-output-true" data-output-type="true" title="真"></div>';
+                portsHtml += '<div class="port port-output port-output-false" data-output-type="false" title="假"></div>';
+            } else if (type !== '报警节点') {
+                portsHtml += '<div class="port port-output"></div>';
+            }
+            
+            node.innerHTML = `
+                ${portsHtml}
+                <div class="node-header">
+                    <div class="node-icon ${config.class}">${config.icon}</div>
+                    <div class="node-title">${type}</div>
+                    <span class="node-close" onclick="event.stopPropagation();this.closest('.node').remove()">×</span>
+                </div>
+                <div class="node-body">
+                    <div class="node-field"><span class="label">状态:</span><span class="value">双击配置</span></div>
+                </div>
+            `;
+            
+            // 绑定单击事件选中节点
+            node.addEventListener('mousedown', function(e) {
+                if (e.target.classList.contains('node-close') || e.target.classList.contains('port')) return;
+                selectNode(this);
+            });
+            
+            // 绑定双击事件打开配置
+            node.addEventListener('dblclick', function(e) {
+                if (e.target.classList.contains('node-close') || e.target.classList.contains('port')) return;
+                openNodeConfig(nodeId);
+            });
+            
+            // 绑定端口事件
+            bindPortEvents(node);
+            
+            canvas.appendChild(node);
+            makeNodeDraggable(node);
+        }
+        
+        function makeNodeDraggable(node) {
+            let isDragging = false;
+            let startX, startY, initialLeft, initialTop;
+            
+            node.addEventListener('mousedown', function(e) {
+                if (e.target.classList.contains('port') || e.target.classList.contains('node-close')) return;
+                
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                initialLeft = parseInt(node.style.left);
+                initialTop = parseInt(node.style.top);
+                node.style.cursor = 'grabbing';
+                node.style.zIndex = 100;
+            });
+            
+            document.addEventListener('mousemove', function(e) {
+                if (!isDragging) return;
+                
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                
+                node.style.left = (initialLeft + dx) + 'px';
+                node.style.top = (initialTop + dy) + 'px';
+                
+                // 拖动时实时更新连线
+                updateConnections();
+            });
+            
+            document.addEventListener('mouseup', function() {
+                if (isDragging) {
+                    isDragging = false;
+                    node.style.cursor = 'move';
+                    node.style.zIndex = '';
+                }
+            });
+        }
+        
+        // ==================== 保存规则 ====================
+        function saveRule() {
+            const nodes = collectNodes();
+            if (nodes.length === 0) {
+                alert('请至少添加一个节点');
+                return;
+            }
+            
+            // 检测是否有变动
+            const currentData = JSON.stringify({
+                name: document.getElementById('currentRuleName').textContent,
+                description: '', // 当前画布状态不包含描述
+                status: 1, // 默认状态
+                nodes: nodes,
+                edges: collectConnections()
+            });
+            
+            // 如果是新建规则（没有原始数据），直接打开编辑弹窗
+            if (!originalRuleData) {
+                openEditModal();
+                return;
+            }
+            
+            // 检测变动
+            if (currentData === originalRuleData) {
+                alert('未检测到修改');
+                return;
+            }
+            
+            // 有变动，二次确认
+            if (confirm('规则已修改，是否保存？')) {
+                // 直接保存，不需要再弹窗
+                doSaveRule();
+            }
+        }
+        
+        // 打开编辑弹窗（用于新建规则）
+        function openEditModal() {
+            document.getElementById('ruleModalTitle').textContent = currentRuleUuid ? '编辑规则' : '新建规则';
+            document.getElementById('ruleName').value = currentRuleUuid ? document.getElementById('currentRuleName').textContent : '';
+            document.getElementById('ruleDesc').value = '';
+            document.getElementById('ruleStatus').value = '1';
+            document.getElementById('ruleModal').classList.add('active');
+        }
+        
+        function closeRuleModal() {
+            document.getElementById('ruleModal').classList.remove('active');
+        }
+        
+        // 弹窗确认保存（用于新建规则）
+        async function confirmSaveRule() {
+            const name = document.getElementById('ruleName').value.trim();
+            const description = document.getElementById('ruleDesc').value.trim();
+            const status = parseInt(document.getElementById('ruleStatus').value);
+            
+            if (!name) {
+                alert('请输入规则名称');
+                return;
+            }
+            
+            // 更新当前规则名称显示
+            document.getElementById('currentRuleName').textContent = name;
+            
+            await doSaveRule(name, description, status);
+        }
+        
+        // 执行保存（内部方法）
+        async function doSaveRule(name, description, status) {
+            // 如果没有传入参数，使用当前显示的值
+            const ruleName = name || document.getElementById('currentRuleName').textContent;
+            const ruleDesc = description !== undefined ? description : '';
+            const ruleStatus = status !== undefined ? status : 1;
+            
+            const ruleData = {
+                uuid: currentRuleUuid,
+                name: ruleName,
+                description: ruleDesc,
+                status: ruleStatus,
+                nodes: collectNodes(),
+                edges: collectConnections()
+            };
+            
+            try {
+                const url = currentRuleUuid ? '/api/rules/' + currentRuleUuid : '/api/rules';
+                const method = currentRuleUuid ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify(ruleData)
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    currentRuleUuid = result.data.uuid;
+                    document.getElementById('currentRuleName').textContent = result.data.name;
+                    closeRuleModal();
+                    loadRuleList();
+                    
+                    // 更新原始数据为保存后的状态
+                    originalRuleData = JSON.stringify({
+                        name: result.data.name,
+                        description: result.data.description,
+                        status: result.data.status,
+                        nodes: result.data.nodes || [],
+                        edges: result.data.edges || []
+                    });
+                    
+                    // 重新加载规则详情，确保前端数据与后端完全一致
+                    await loadRuleDetail(currentRuleUuid);
+                    
+                    alert('保存成功');
+                } else {
+                    alert('保存失败: ' + (result.message || '未知错误'));
+                }
+            } catch (error) {
+                console.error('保存失败:', error);
+                alert('保存失败: ' + error.message);
+            }
+        }
+        
+        function collectNodes() {
+            const nodes = [];
+            
+            document.querySelectorAll('.node').forEach(node => {
+                // 使用 dataset.nodeType，更可靠
+                const nodeType = node.dataset.nodeType || 'source';
+                
+                // 解析位置，确保是数字
+                const left = parseInt(node.style.left) || 0;
+                const top = parseInt(node.style.top) || 0;
+                
+                // 使用现有的UUID，不重新生成，保持与connections一致
+                const uuid = node.dataset.uuid;
+                
+                nodes.push({
+                    uuid: uuid,
+                    nodeType: nodeType,
+                    nodeName: node.querySelector('.node-title').textContent,
+                    posX: left,
+                    posY: top,
+                    config: node.dataset.config || '{}'
+                });
+            });
+            return nodes;
+        }
+        
+        function collectConnections() {
+            // 保持现有的connections不变，不重新生成UUID
+            return connections.map(conn => ({
+                uuid: conn.uuid,
+                sourceNodeUuid: conn.sourceNodeUuid,
+                targetNodeUuid: conn.targetNodeUuid,
+                sourcePort: conn.sourcePort,
+                targetPort: conn.targetPort
+            }));
+        }
+        
+        // ==================== 删除规则 ====================
+        async function deleteCurrentRule() {
+            // 如果没有当前规则，提示先选择
+            if (!currentRuleUuid) {
+                alert('请先选择一个规则');
+                return;
+            }
+            
+            // 二次确认
+            if (!confirm('确定要删除当前规则吗？删除后不可恢复。')) {
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/rules/' + currentRuleUuid, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                
+                const result = await response.json();
+                
+                if (result.code === 200) {
+                    alert('删除成功');
+                    
+                    // 重置状态
+                    currentRuleUuid = null;
+                    originalRuleData = null;
+                    document.getElementById('currentRuleName').textContent = '规则引擎';
+                    document.getElementById('componentPanel').style.display = 'none';
+                    document.getElementById('toolbarActions').style.display = 'none';
+                    clearCanvasNodes();
+                    
+                    // 刷新规则列表
+                    loadRuleList();
+                } else {
+                    alert('删除失败: ' + result.message);
+                }
+            } catch (error) {
+                alert('删除失败');
+            }
+        }
+        
+        // ==================== 清空画布 ====================
+        function clearCanvas() {
+            if (!currentRuleUuid) {
+                alert('请先选择一个规则');
+                return;
+            }
+            
+            if (confirm('确定要清空当前规则的所有节点吗？')) {
+                clearCanvasNodes();
+                connections = [];
+                document.querySelectorAll('.connection-line').forEach(l => l.remove());
+                showEmptyCanvasMessage();
+            }
+        }
+        
+        // ==================== 工具函数 ====================
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // 初始状态 - 只隐藏组件库，显示空白画布
+        function showInitialEmptyState() {
+            document.getElementById('componentPanel').style.display = 'none';
+            document.getElementById('currentRuleName').textContent = '规则引擎';
+        }
+        
+        // 显示画布空状态提示（有组件库时）
+        function showEmptyCanvasMessage() {
+            // 移除旧的空状态提示
+            const oldEmpty = document.querySelector('.canvas-empty-state');
+            if (oldEmpty) oldEmpty.remove();
+            
+            // 创建空状态提示
+            const emptyState = document.createElement('div');
+            emptyState.className = 'canvas-empty-state';
+            emptyState.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;color:#adb5bd;';
+            emptyState.innerHTML = `
+                <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" style="margin-bottom:16px;opacity:0.3;">
+                    <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                    <line x1="12" y1="8" x2="12" y2="16"></line>
+                    <line x1="8" y1="12" x2="16" y2="12"></line>
+                </svg>
+                <p>从左侧组件库拖拽节点到此处</p>
+            `;
+            canvas.appendChild(emptyState);
+        }
+        
+        // 隐藏画布空状态提示
+        function hideEmptyCanvasMessage() {
+            const emptyState = document.querySelector('.canvas-empty-state');
+            if (emptyState) emptyState.remove();
+        }
+        
+        // 激活编辑器（显示组件库和工具栏按钮）
+        function activateEditor() {
+            document.getElementById('componentPanel').style.display = 'block';
+            document.getElementById('toolbarActions').style.display = 'flex';
+            initDragAndDrop();
+        }
+        
+        // 覆盖clearCanvasNodes函数
+        clearCanvasNodes = function() {
+            document.querySelectorAll('.node').forEach(n => n.remove());
+            hideEmptyCanvasMessage();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.hengtai.mapper.RuleMapper">
+
+    <!-- ==================== Rule ==================== -->
+
+    <resultMap id="RuleResultMap" type="com.example.hengtai.entity.Rule">
+        <id property="id" column="id"/>
+        <result property="uuid" column="uuid"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="status" column="status"/>
+        <result property="deviceUuid" column="device_uuid"/>
+        <result property="version" column="version"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="RuleResultMap">
+        SELECT id, uuid, name, description, status, device_uuid, version, create_time, update_time
+        FROM rule
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="findByUuid" resultMap="RuleResultMap">
+        SELECT id, uuid, name, description, status, device_uuid, version, create_time, update_time
+        FROM rule
+        WHERE uuid = #{uuid}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO rule (uuid, name, description, status, device_uuid, version, create_time, update_time)
+        VALUES (#{uuid}, #{name}, #{description}, #{status}, #{deviceUuid}, #{version}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE rule
+        SET name = #{name},
+            description = #{description},
+            status = #{status},
+            device_uuid = #{deviceUuid},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE uuid = #{uuid} AND version = #{version}
+    </update>
+
+    <delete id="deleteByUuid">
+        DELETE FROM rule WHERE uuid = #{uuid}
+    </delete>
+
+    <!-- ==================== RuleNode ==================== -->
+
+    <resultMap id="RuleNodeResultMap" type="com.example.hengtai.entity.RuleNode">
+        <id property="id" column="id"/>
+        <result property="uuid" column="uuid"/>
+        <result property="ruleUuid" column="rule_uuid"/>
+        <result property="nodeType" column="node_type"/>
+        <result property="nodeName" column="node_name"/>
+        <result property="posX" column="pos_x"/>
+        <result property="posY" column="pos_y"/>
+        <result property="config" column="config"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="findNodesByRuleUuid" resultMap="RuleNodeResultMap">
+        SELECT id, uuid, rule_uuid, node_type, node_name, pos_x, pos_y, config, create_time
+        FROM rule_node
+        WHERE rule_uuid = #{ruleUuid}
+    </select>
+
+    <insert id="insertNode">
+        INSERT INTO rule_node (uuid, rule_uuid, node_type, node_name, pos_x, pos_y, config, create_time)
+        VALUES (#{uuid}, #{ruleUuid}, #{nodeType}, #{nodeName}, #{posX}, #{posY}, #{config}, #{createTime})
+    </insert>
+
+    <delete id="deleteNodesByRuleUuid">
+        DELETE FROM rule_node WHERE rule_uuid = #{ruleUuid}
+    </delete>
+
+    <!-- ==================== RuleEdge ==================== -->
+
+    <resultMap id="RuleEdgeResultMap" type="com.example.hengtai.entity.RuleEdge">
+        <id property="id" column="id"/>
+        <result property="uuid" column="uuid"/>
+        <result property="ruleUuid" column="rule_uuid"/>
+        <result property="sourceNodeUuid" column="source_node_uuid"/>
+        <result property="targetNodeUuid" column="target_node_uuid"/>
+        <result property="sourcePort" column="source_port"/>
+        <result property="targetPort" column="target_port"/>
+        <result property="createTime" column="create_time"/>
+    </resultMap>
+
+    <select id="findEdgesByRuleUuid" resultMap="RuleEdgeResultMap">
+        SELECT id, uuid, rule_uuid, source_node_uuid, target_node_uuid, source_port, target_port, create_time
+        FROM rule_edge
+        WHERE rule_uuid = #{ruleUuid}
+    </select>
+
+    <insert id="insertEdge">
+        INSERT INTO rule_edge (uuid, rule_uuid, source_node_uuid, target_node_uuid, source_port, target_port, create_time)
+        VALUES (#{uuid}, #{ruleUuid}, #{sourceNodeUuid}, #{targetNodeUuid}, #{sourcePort}, #{targetPort}, #{createTime})
+    </insert>
+
+    <delete id="deleteEdgesByRuleUuid">
+        DELETE FROM rule_edge WHERE rule_uuid = #{ruleUuid}
+    </delete>
+
+</mapper>

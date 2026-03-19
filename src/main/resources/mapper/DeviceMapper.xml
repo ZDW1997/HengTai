@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.hengtai.mapper.DeviceMapper">
+
+    <resultMap id="DeviceResultMap" type="com.example.hengtai.entity.Device">
+        <id property="id" column="id"/>
+        <result property="uuid" column="uuid"/>
+        <result property="name" column="name"/>
+        <result property="description" column="description"/>
+        <result property="protocol" column="protocol"/>
+        <result property="host" column="host"/>
+        <result property="port" column="port"/>
+        <result property="slaveId" column="slave_id"/>
+        <result property="status" column="status"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="DeviceWithDetailsMap" type="com.example.hengtai.entity.Device" extends="DeviceResultMap">
+        <collection property="registerGroups" ofType="com.example.hengtai.entity.RegisterGroup"
+                    column="uuid" select="com.example.hengtai.mapper.RegisterGroupMapper.findByDeviceUuid"/>
+    </resultMap>
+
+    <insert id="insert">
+        INSERT INTO device (uuid, name, description, protocol, host, port, slave_id, status, create_time, update_time)
+        VALUES (#{uuid}, #{name}, #{description}, #{protocol}, #{host}, #{port}, #{slaveId}, #{status}, datetime('now'), datetime('now'))
+    </insert>
+
+    <select id="findByUuid" resultMap="DeviceResultMap">
+        SELECT id, uuid, name, description, protocol, host, port, slave_id, status, create_time, update_time 
+        FROM device WHERE uuid = #{uuid}
+    </select>
+
+    <select id="findById" resultMap="DeviceResultMap">
+        SELECT id, uuid, name, description, protocol, host, port, slave_id, status, create_time, update_time 
+        FROM device WHERE id = #{id}
+    </select>
+
+    <select id="findAll" resultMap="DeviceResultMap">
+        SELECT id, uuid, name, description, protocol, host, port, slave_id, status, create_time, update_time 
+        FROM device ORDER BY create_time DESC
+    </select>
+
+    <select id="findByPage" resultMap="DeviceResultMap">
+        SELECT id, uuid, name, description, protocol, host, port, slave_id, status, create_time, update_time 
+        FROM device ORDER BY create_time DESC LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="count" resultType="java.lang.Long">
+        SELECT COUNT(*) FROM device
+    </select>
+
+    <update id="update">
+        UPDATE device
+        SET name = #{name},
+            description = #{description},
+            protocol = #{protocol},
+            host = #{host},
+            port = #{port},
+            slave_id = #{slaveId},
+            status = #{status},
+            update_time = datetime('now')
+        WHERE uuid = #{uuid}
+    </update>
+
+    <delete id="deleteByUuid">
+        DELETE FROM device WHERE uuid = #{uuid}
+    </delete>
+
+    <select id="findDeviceWithDetails" resultMap="DeviceWithDetailsMap">
+        SELECT id, uuid, name, description, protocol, host, port, slave_id, status, create_time, update_time 
+        FROM device WHERE uuid = #{uuid}
+    </select>
+
+</mapper>
